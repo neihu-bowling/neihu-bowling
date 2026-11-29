@@ -7276,7 +7276,7 @@
     #bqOverlay .bq-stats { margin:8px 10px 0; background:#fff7ed; border:1px solid #fdba74; border-radius:8px; padding:7px 10px; font-size:12.5px; line-height:1.7; }
     #bqOverlay h3 { margin:12px 10px 4px; font-size:14px; color:#555; }
     #bqOverlay table { border-collapse:collapse; margin:0 6px 8px; width:calc(100% - 12px); table-layout:fixed; background:#fff; outline:2px solid #94a3b8; outline-offset:-1px; border-radius:6px; box-shadow:0 1px 3px rgba(0,0,0,.12); }
-    #bqOverlay td { border:1px solid #cbd5e1; height:40px; text-align:center; font-size:12px; padding:1px; word-break:break-all; line-height:1.15; cursor:pointer; }
+    #bqOverlay td { border:1px solid #cbd5e1; height:46px; text-align:center; font-size:12px; padding:1px; word-break:break-all; line-height:1.15; cursor:pointer; }
     #bqOverlay td.bq-t { background:#fde9c8; font-weight:900; width:17%; cursor:default; }
     #bqOverlay td.bq-tr .bq-nm { color:#5b3f8a; }
     #bqOverlay td.bq-t small.bq-cnt { color:#92400e; font-weight:bold; }
@@ -7286,6 +7286,7 @@
     #bqOverlay td.bq-l { background:#efeaf7; color:#7c6a9c; font-size:11px; }
     #bqOverlay td.bq-me { background:#dcfce7; }
     #bqOverlay td .bq-nm { display:block; font-size:16px; font-weight:900; white-space:nowrap; line-height:1.2; color:#0f172a; }
+    #bqOverlay td.bq-f { vertical-align:top; padding-top:13px; } /* 名字固定同一高度，小字往下排 */
     #bqOverlay td small { display:block; color:#6b7280; font-size:10px; margin-top:1px; }
     #bqOverlay td small.bq-pend { color:#b45309; font-weight:bold; }
     #bqOverlay .bq-note { font-size:11.5px; color:#555; margin:8px 12px; line-height:1.6; }
@@ -7607,7 +7608,7 @@
               if (ty !== 'member' && !e.note) sub += `<small>家屬</small>`;
               if (e.note) sub += `<small>${escapeHtml(e.note)}</small>`;
               if (admin && e.paid) sub += `<small style="color:#15803d; font-weight:bold;">💰已繳</small>`;
-              html += `<td ${attr} class="${me && bqNorm(e.name) === me ? 'bq-me' : ''}"><span class="bq-nm">${escapeHtml(e.name)}</span>${sub}</td>`;
+              html += `<td ${attr} class="bq-f${me && bqNorm(e.name) === me ? ' bq-me' : ''}"><span class="bq-nm">${escapeHtml(e.name)}</span>${sub}</td>`;
             } else if (t.reserved) {
               html += `<td ${attr} class="bq-l">🔒</td>`;
             } else {

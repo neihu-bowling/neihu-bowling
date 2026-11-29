@@ -7282,6 +7282,9 @@
     #bqOverlay td.bq-t small.bq-cnt { color:#92400e; font-weight:bold; }
     #bqOverlay td.bq-t.bq-tr { background:#d6cbea; color:#5b3f8a; }
     #bqOverlay td.bq-e { color:#15803d; font-size:16px; }
+    #bqOverlay td.bq-drag { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+    #bqOverlay table.bq-dragging { position:relative; z-index:5; opacity:.92; box-shadow:0 8px 20px rgba(0,0,0,.35); outline-color:#2563eb; }
+    #bqOverlay .bq-drop-line { height:4px; background:#2563eb; border-radius:2px; margin:0 6px 6px; }
     #bqOverlay td.bq-n { background:#e5e7eb; cursor:default; }
     #bqOverlay td.bq-l { background:#efeaf7; color:#7c6a9c; font-size:11px; }
     #bqOverlay td.bq-me { background:#dcfce7; }
@@ -7436,6 +7439,7 @@
     let bqCur = null;           // 目前操作中的座位 { tid, si }
     let bqDraftTables = [];     // 設定視窗中的桌位草稿
     let bqPrevBodyOverflow = '';
+    let bqDrag = null;          // 幹部拖拉桌子排序中的狀態
 
     function bqDefaultDeadline() { return Date.parse('2027-01-10T00:00:00+08:00'); }
     function bqDefaultSettings() {
@@ -7561,6 +7565,7 @@
     // ---------- 主畫面 ----------
     function bqSizeLabel(n) { const c = ['', '一', '兩', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二']; return (c[n] || n) + '人桌'; }
     function bqRender() {
+      if (bqDrag) { bqDrag.pendingRender = true; return; } // 拖拉中先不重畫，放開後再更新
       const s = bqSettings || bqDefaultSettings();
       const admin = bqAdmin();
       const me = bqNorm(bqMe());
@@ -7603,7 +7608,7 @@
           const rows = Math.ceil(t.seats / BQ_COLS);
           let used = 0;
           for (let si = 0; si < t.seats; si++) { const x = bqSeats[bqKey(t.id, si)]; if (x && x.name) used++; }
-          html += `<table><tr><td class="bq-t${t.reserved ? ' bq-tr' : ''}" rowspan="${rows}"><span class="bq-nm">${escapeHtml(t.name)}</span>${t.reserved ? '<small>🔒保留</small>' : ''}<small class="bq-cnt">${used}/${t.seats}</small></td>`;
+          html += `<table data-tid="${escapeHtml(t.id)}"><tr><td class="bq-t${t.reserved ? ' bq-tr' : ''}${admin ? ' bq-drag' : ''}" rowspan="${rows}"><span class="bq-nm">${escapeHtml(t.name)}</span>${t.reserved ? '<small>🔒保留</small>' : ''}<small class="bq-cnt">${used}/${t.seats}</small></td>`;
           for (let si = 0; si < rows * BQ_COLS; si++) {
             if (si > 0 && si % BQ_COLS === 0) html += '</tr><tr>';
             if (si >= t.seats) { html += '<td class="bq-n"></td>'; continue; }
@@ -7645,10 +7650,108 @@
         st.style.display = 'none';
       }
       document.getElementById('bqNote').innerHTML = admin
-        ? '點名字：改身份、勾已繳費、移位或取消｜點＋或🔒：幫人報名（幹部可報保留桌）｜灰色＝無座位'
+        ? '按住桌號約 0.4 秒再上下拖拉：整桌移動順序｜點名字：改身份、勾已繳費、移位或取消｜點＋或🔒：幫人報名（幹部可報保留桌）｜灰色＝無座位'
         : '＋ ＝空位，點一下報名（可幫任何人報名）｜點名字可取消：本人或家人直接取消，其他隊員須輸入他的 PIN 碼，家屬／來賓由報名人取消，或請幹部取消｜🔒 ＝保留桌｜灰色＝無座位';
       if (admin) bqRenderLog();
     }
+
+    // ---------- 幹部：按住桌號 (約 0.4 秒) 後上下拖拉，整桌移動 ----------
+    function bqDragStartTimer(td, x, y) {
+      bqDragCancelTimer();
+      const tableEl = td.closest('table');
+      const timer = setTimeout(() => bqDragBegin(tableEl, y), 400);
+      bqDrag = null;
+      bqDragPending = { timer, x, y, tableEl };
+    }
+    let bqDragPending = null;
+    function bqDragCancelTimer() { if (bqDragPending) { clearTimeout(bqDragPending.timer); bqDragPending = null; } }
+    function bqDragBegin(tableEl, y) {
+      bqDragPending = null;
+      if (!bqAdmin() || !tableEl) return;
+      const all = [...document.querySelectorAll('#bqTables table[data-tid]')];
+      bqDrag = { el: tableEl, tid: tableEl.getAttribute('data-tid'), startY: y, lastY: y, all, target: all.indexOf(tableEl), line: null, pendingRender: false };
+      tableEl.classList.add('bq-dragging');
+      try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+    }
+    function bqDragMove(y) {
+      const d = bqDrag;
+      if (!d) return;
+      d.lastY = y;
+      d.el.style.transform = `translateY(${y - d.startY}px)`;
+      // 靠近上下邊緣時自動捲動
+      const ov = document.getElementById('bqOverlay');
+      if (y < 90) ov.scrollTop -= 12; else if (y > window.innerHeight - 60) ov.scrollTop += 12;
+      // 找出放下的位置 (依其他桌子的中線)
+      let idx = d.all.length;
+      for (let i = 0; i < d.all.length; i++) {
+        if (d.all[i] === d.el) continue;
+        const r = d.all[i].getBoundingClientRect();
+        if (y < r.top + r.height / 2) { idx = i; break; }
+      }
+      d.target = idx;
+      if (!d.line) { d.line = document.createElement('div'); d.line.className = 'bq-drop-line'; }
+      const before = d.all[idx];
+      if (before) before.parentNode.insertBefore(d.line, before);
+      else { const last = d.all[d.all.length - 1]; last.parentNode.insertBefore(d.line, last.nextSibling); }
+    }
+    async function bqDragEnd() {
+      bqDragCancelTimer();
+      const d = bqDrag;
+      if (!d) return;
+      bqDrag = null;
+      if (d.line && d.line.parentNode) d.line.parentNode.removeChild(d.line);
+      d.el.classList.remove('bq-dragging');
+      d.el.style.transform = '';
+      const tables = bqTables();
+      const from = tables.findIndex(t => t.id === d.tid);
+      const ids = d.all.map(el => el.getAttribute('data-tid'));
+      let to = d.target; // 在畫面上「放在第 to 桌之前」
+      const fromView = ids.indexOf(d.tid);
+      if (from < 0 || to === fromView || to === fromView + 1) { bqRender(); return; }
+      const moving = tables[from];
+      const order = tables.filter(t => t.id !== d.tid);
+      const beforeId = ids[to];
+      let insertAt = beforeId ? order.findIndex(t => t.id === beforeId) : order.length;
+      if (insertAt < 0) insertAt = order.length;
+      order.splice(insertAt, 0, moving);
+      const neighbor = beforeId ? (tables.find(t => t.id === beforeId) || {}).name : '最後';
+      try {
+        await rtdb.ref('banquet/settings/tables').set(order.map(t => ({ id: t.id, name: t.name, seats: t.seats, reserved: !!t.reserved })));
+        bqWriteLog({ action: 'reorder', detail: `【${moving.name}】移到${beforeId ? '【' + neighbor + '】之前' : '最後'}` });
+        showToast(`↕️ 已把【${moving.name}】移到${beforeId ? '【' + neighbor + '】之前' : '最後'}`, 2500, false);
+      } catch (err) { bqFail(err); }
+      bqRender();
+    }
+    (function bqDragInit() {
+      const isHandle = el => el && el.closest && el.closest('#bqTables td.bq-drag');
+      // 觸控 (手機)
+      document.addEventListener('touchstart', ev => {
+        const td = isHandle(ev.target);
+        if (!td || !bqAdmin() || ev.touches.length !== 1) return;
+        bqDragStartTimer(td, ev.touches[0].clientX, ev.touches[0].clientY);
+      }, { passive: true });
+      document.addEventListener('touchmove', ev => {
+        if (bqDrag) { ev.preventDefault(); bqDragMove(ev.touches[0].clientY); return; }
+        if (bqDragPending) {
+          const t = ev.touches[0];
+          if (Math.abs(t.clientX - bqDragPending.x) > 8 || Math.abs(t.clientY - bqDragPending.y) > 8) bqDragCancelTimer(); // 手指在動 = 捲動畫面
+        }
+      }, { passive: false });
+      document.addEventListener('touchend', () => { if (bqDrag) bqDragEnd(); else bqDragCancelTimer(); });
+      document.addEventListener('touchcancel', () => { if (bqDrag) bqDragEnd(); else bqDragCancelTimer(); });
+      // 滑鼠 (電腦)
+      document.addEventListener('mousedown', ev => {
+        const td = isHandle(ev.target);
+        if (!td || !bqAdmin() || ev.button !== 0) return;
+        bqDragStartTimer(td, ev.clientX, ev.clientY);
+      });
+      document.addEventListener('mousemove', ev => {
+        if (bqDrag) { ev.preventDefault(); bqDragMove(ev.clientY); return; }
+        if (bqDragPending && (Math.abs(ev.clientX - bqDragPending.x) > 8 || Math.abs(ev.clientY - bqDragPending.y) > 8)) bqDragCancelTimer();
+      });
+      document.addEventListener('mouseup', () => { if (bqDrag) bqDragEnd(); else bqDragCancelTimer(); });
+      document.addEventListener('contextmenu', ev => { if (isHandle(ev.target) && bqAdmin()) ev.preventDefault(); });
+    })();
 
     // 名字維持 16 粗體 (與報名網頁相同)，放不下時才自動縮小 (最小 11)
     function bqFitNames() {
@@ -7926,6 +8029,7 @@
         case 'paid': act = B('#15803d', '💰 已繳費'); break;
         case 'unpaid': act = B('#64748b', '↩ 取消已繳費'); break;
         case 'settings': who = ''; act = B('#d97706', '⚙️ 修改尾牙設定'); break;
+        case 'reorder': who = ''; act = B('#d97706', '↕️ 調整桌子順序') + ` ${escapeHtml(l.detail || '')}`; break;
         case 'clear': who = ''; act = B('#dc2626', '🧹 清空尾牙名單') + `（${escapeHtml(l.detail || '')}）`; break;
         default: act = escapeHtml(l.action || '');
       }

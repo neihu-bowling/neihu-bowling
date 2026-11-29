@@ -7280,6 +7280,7 @@
     #bqOverlay td.bq-n { background:#e5e7eb; cursor:default; }
     #bqOverlay td.bq-l { background:#efeaf7; color:#7c6a9c; font-size:11px; }
     #bqOverlay td.bq-me { background:#dcfce7; }
+    #bqOverlay td .bq-nm { display:block; font-size:16px; font-weight:900; white-space:nowrap; line-height:1.2; color:#0f172a; }
     #bqOverlay td small { display:block; color:#6b7280; font-size:10px; margin-top:1px; }
     #bqOverlay td small.bq-pend { color:#b45309; font-weight:bold; }
     #bqOverlay .bq-note { font-size:11.5px; color:#555; margin:8px 12px; line-height:1.6; }
@@ -7577,7 +7578,7 @@
               if (e.note) sub += `<small>${escapeHtml(e.note)}</small>`;
               if (e.by && bqNorm(e.by) !== bqNorm(e.name)) sub += `<small>由 ${escapeHtml(e.by)} 代報</small>`;
               if (admin && e.paid) sub += `<small style="color:#15803d; font-weight:bold;">💰已繳</small>`;
-              html += `<td ${attr} class="${me && bqNorm(e.name) === me ? 'bq-me' : ''}">${escapeHtml(e.name)}${sub}</td>`;
+              html += `<td ${attr} class="${me && bqNorm(e.name) === me ? 'bq-me' : ''}"><span class="bq-nm">${escapeHtml(e.name)}</span>${sub}</td>`;
             } else if (t.reserved) {
               html += `<td ${attr} class="bq-l">🔒</td>`;
             } else {
@@ -7590,6 +7591,7 @@
         i = j;
       }
       document.getElementById('bqTables').innerHTML = html;
+      bqFitNames();
       document.getElementById('bqSumCount').innerText = count;
       document.getElementById('bqSumLeft').innerText = left;
       document.getElementById('bqSumRes').innerText = resCount;
@@ -7607,6 +7609,18 @@
         : '＋ ＝空位，點一下報名（可幫任何人報名）｜點名字可取消報名｜🔒 ＝保留桌｜灰色＝無座位';
       if (admin) bqRenderLog();
     }
+
+    // 名字維持 16 粗體 (與報名網頁相同)，放不下時才自動縮小 (最小 11)
+    function bqFitNames() {
+      document.querySelectorAll('#bqTables .bq-nm').forEach(el => {
+        el.style.fontSize = '';
+        const td = el.parentElement;
+        const room = td.clientWidth - 2;
+        let size = 16;
+        while (size > 11 && el.scrollWidth > room) { size -= 0.5; el.style.fontSize = size + 'px'; }
+      });
+    }
+    window.addEventListener('resize', () => { if (bqIsOpen) bqFitNames(); });
 
     document.addEventListener('click', ev => {
       const td = ev.target && ev.target.closest ? ev.target.closest('#bqTables td[data-bq]') : null;

@@ -8121,7 +8121,6 @@
           due += bqFee(e); if (e.paid) got += bqFee(e);
           let tag = ty !== 'member' ? '(家屬)' : '';
           if (e.note) tag += `(${e.note})`;
-          if (admin) tag += e.paid ? '💰' : '';
           names.push(e.name + tag);
         }
         body.push(`${t.name}${t.reserved ? '🔒' : ''}（${names.length}/${t.seats}）：${names.join('、')}`);

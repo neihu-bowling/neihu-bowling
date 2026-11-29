@@ -7320,7 +7320,9 @@
     .bq-jrow select, .bq-jrow input { margin-top:0 !important; padding:6px !important; font-size:14px !important; min-width:0; }
     .bq-jrow .bq-js { flex:1; }
     .bq-jrow .bq-ji { flex:1; }
-    .bq-jrow .bq-jn { width:100%; margin-top:4px !important; font-size:13px !important; }
+    .bq-jrow .bq-jlab { font-size:13px; font-weight:900; color:#334155; white-space:nowrap; }
+    .bq-jrow .bq-jl2 { margin-top:4px; padding-left:24px; }
+
     .bq-gen { display:flex; gap:4px; align-items:center; margin-top:5px; font-size:13px; }
     .bq-gen input { width:56px !important; margin:0 !important; padding:5px !important; }
   </style>
@@ -7356,7 +7358,7 @@
       <h4 id="bqJoinTitle">報名</h4>
       <div id="bqJoinRule" class="bq-hint" style="display:none; margin:0 0 8px; color:#b45309; font-weight:bold; background:#fff7ed; border:1px solid #fdba74; border-radius:6px; padding:6px 8px;"></div>
       <button type="button" id="bqJoinSelfBtn" class="bq-btn" style="background:#15803d; color:#fff; margin-top:0;" onclick="bqJoinSelf()">🙋 加入我自己</button>
-      <div class="bq-hint" style="margin-top:8px;">每一位：從隊員名單選，或自由輸入名字（家屬、來賓），備註選填。</div>
+      <div class="bq-hint" style="margin-top:8px;">每一位：隊員從選單選；非隊員（家屬、來賓）在第二行輸入名字，會自動標示「家屬」。</div>
       <div id="bqJoinRows"></div>
       <button type="button" id="bqJoinAddBtn" class="bq-btn bq-no" onclick="bqJoinAddRow()">＋ 再加一人</button>
       <div class="bq-hint" id="bqJoinBy"></div>
@@ -7828,10 +7830,9 @@
       const reg = bqRegisteredSet();
       const opts = ['<option value="">— 從名單選擇 —</option>'];
       bqMemberNames().forEach(nm => { if (!reg[bqNorm(nm)]) opts.push(`<option value="${escapeHtml(nm)}">${escapeHtml(nm)}</option>`); });
-      return `<div class="bq-jrow"><div class="bq-jl"><span class="bq-jno">${n}</span>` +
-        `<select class="bq-js" onchange="if(this.value) this.parentNode.querySelector('.bq-ji').value=''">${opts.join('')}</select>` +
-        `<input type="text" class="bq-ji" maxlength="20" placeholder="或輸入名字" oninput="if(this.value.trim()) this.parentNode.querySelector('.bq-js').value=''"></div>` +
-        `<input type="text" class="bq-jn" maxlength="20" placeholder="備註（選填，例：家屬）"></div>`;
+      return `<div class="bq-jrow"><div class="bq-jl"><span class="bq-jno">${n}</span><span class="bq-jlab">隊員</span>` +
+        `<select class="bq-js" onchange="if(this.value) this.closest('.bq-jrow').querySelector('.bq-ji').value=''">${opts.join('')}</select></div>` +
+        `<div class="bq-jl bq-jl2"><input type="text" class="bq-ji" maxlength="20" placeholder="非隊員請輸入名字" oninput="if(this.value.trim()) this.closest('.bq-jrow').querySelector('.bq-js').value=''"></div></div>`;
     }
     function bqJoinAddRow() {
       const box = document.getElementById('bqJoinRows');
@@ -7876,7 +7877,7 @@
       const people = [];
       for (const r of document.querySelectorAll('#bqJoinRows .bq-jrow')) {
         const name = (r.querySelector('.bq-js').value || r.querySelector('.bq-ji').value).trim().replace(/\s+/g, ' ');
-        const note = r.querySelector('.bq-jn').value.trim();
+        const note = ''; // 非隊員自動顯示「家屬」，不另填備註
         if (!name) continue;
         if (/[.#$\[\]\/]/.test(name)) { showToast('名字不能包含 . # $ [ ] / 等符號。', 3000, false); return; }
         if (people.some(p => bqNorm(p.name) === bqNorm(name))) { showToast(`【${name}】重複填了兩次。`, 3000, false); return; }

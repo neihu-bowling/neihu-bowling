@@ -7285,9 +7285,10 @@
     #bqOverlay td small { display:block; color:#6b7280; font-size:10px; margin-top:1px; }
     #bqOverlay td small.bq-pend { color:#b45309; font-weight:bold; }
     #bqOverlay .bq-note { font-size:11.5px; color:#555; margin:8px 12px; line-height:1.6; }
-    #bqOverlay .bq-log { margin:10px 10px 0; background:#fff; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; }
-    #bqOverlay .bq-log-h { padding:8px 10px; font-weight:900; cursor:pointer; }
-    #bqOverlay .bq-log-b { display:none; border-top:1px dashed #cbd5e1; padding:6px 10px; max-height:260px; overflow-y:auto; line-height:1.7; }
+    #bqOverlay .bq-log { margin:8px 10px 0; background:#eff6ff; border:1.5px solid #3b82f6; border-radius:12px; box-shadow:0 1px 3px rgba(59,130,246,0.18); font-size:12.5px; }
+    #bqOverlay .bq-log-h { padding:9px 12px; font-weight:bold; font-size:13px; cursor:pointer; color:#1d4ed8; display:flex; justify-content:space-between; align-items:center; }
+    #bqOverlay .bq-log-b { display:none; border-top:1px dashed #bfdbfe; margin:0 12px; padding:6px 0; max-height:280px; overflow-y:auto; line-height:1.6; color:#1e3a8a; }
+    #bqOverlay .bq-log-b > div { padding:3.5px 0; border-bottom:1px dashed #bfdbfe; }
     .bq-modal { display:none; position:fixed; top:0; left:0; right:0; bottom:0; z-index:10001; background:rgba(0,0,0,.5); align-items:center; justify-content:center; padding:10px; overflow-y:auto; }
     .bq-box { background:#fff; border-radius:12px; width:100%; max-width:420px; padding:16px; box-sizing:border-box; max-height:94vh; overflow-y:auto; color:#1f2937; }
     .bq-box h4 { margin:0 0 10px; font-size:16px; font-weight:900; }
@@ -7324,12 +7325,13 @@
       </div>
       <div class="bq-sum"><span>已報名<b id="bqSumCount">0</b></span><span>剩餘座位<b id="bqSumLeft">0</b></span><span>保留桌<b id="bqSumRes">0</b></span></div>
       <div id="bqStats" class="bq-stats" style="display:none;"></div>
-      <div id="bqTables"></div>
-      <div class="bq-note" id="bqNote"></div>
+      <!-- 📋 尾牙異動明細 (幹部專屬，預設收合；格式比照「席位全程異動明細」) -->
       <div id="bqLogBox" class="bq-log" style="display:none;">
-        <div class="bq-log-h" onclick="bqToggleLog()"><span id="bqLogTitle">📋 尾牙異動紀錄</span> <span id="bqLogIcon" style="float:right; font-weight:normal;">▶ 展開</span></div>
+        <div class="bq-log-h" onclick="bqToggleLog()"><span id="bqLogTitle">📋 尾牙異動明細 (點擊展開)</span><span id="bqLogIcon" style="font-size:12px; font-weight:normal;">▶ 點此展開</span></div>
         <div class="bq-log-b" id="bqLogBody"></div>
       </div>
+      <div id="bqTables"></div>
+      <div class="bq-note" id="bqNote"></div>
     </div>
   </div>
 
@@ -7577,7 +7579,6 @@
               if (e.type === 'pending') sub += `<small class="bq-pend">⚠️待確認</small>`;
               else if (e.type !== 'member' && !e.note) sub += `<small>家屬</small>`;
               if (e.note) sub += `<small>${escapeHtml(e.note)}</small>`;
-              if (e.by && bqNorm(e.by) !== bqNorm(e.name)) sub += `<small>由 ${escapeHtml(e.by)} 代報</small>`;
               if (admin && e.paid) sub += `<small style="color:#15803d; font-weight:bold;">💰已繳</small>`;
               html += `<td ${attr} class="${me && bqNorm(e.name) === me ? 'bq-me' : ''}"><span class="bq-nm">${escapeHtml(e.name)}</span>${sub}</td>`;
             } else if (t.reserved) {
@@ -7671,7 +7672,7 @@
       document.getElementById('bqJoinNote').value = '';
       document.getElementById('bqJoinIsMember').checked = false;
       document.getElementById('bqJoinMemberWrap').style.display = 'none';
-      document.getElementById('bqJoinBy').innerText = `報名人：${bqOperator()}（幫別人報名時會顯示「由 ${bqOperator()} 代報」）`;
+      document.getElementById('bqJoinBy').innerText = `報名人：${bqOperator()}（會記錄在幹部的異動明細）`;
       bqShow('bqJoinModal');
     }
     function bqJoinPicked() {
@@ -7839,29 +7840,35 @@
     function bqToggleLog() {
       bqLogOpen = !bqLogOpen;
       document.getElementById('bqLogBody').style.display = bqLogOpen ? 'block' : 'none';
-      document.getElementById('bqLogIcon').innerText = bqLogOpen ? '▼ 收合' : '▶ 展開';
+      document.getElementById('bqLogIcon').innerText = bqLogOpen ? '▼ 點此收合' : '▶ 點此展開';
+      bqRenderLog();
     }
-    function bqLogText(l) {
-      const where = l.table ? `（${l.table}第${l.seat}位）` : '';
+    function bqLogLine(l) {
+      const B = (color, t) => `<span style="color:${color}; font-weight:bold;">${t}</span>`;
+      const seat = l.table ? `${escapeHtml(l.table)}第${l.seat}位` : '';
+      let who = l.name ? `<b>${escapeHtml(l.name)}</b>：` : '';
+      let act = '';
       switch (l.action) {
-        case 'join': return `報名【${l.name}】${where}${l.type === 'pending' ? ' ⚠️自稱隊員' : l.type === 'family' ? ' 家屬／來賓' : ''}`;
-        case 'cancel': return `取消【${l.name}】${where}`;
-        case 'move': return `移動【${l.name}】${l.fromTable}第${l.fromSeat}位 → ${l.table}第${l.seat}位`;
-        case 'edit': return `修改【${l.from}】→【${l.name}】${l.note ? ' 備註：' + l.note : ''}`;
-        case 'type': return `【${l.name}】身份改為 ${l.detail}`;
-        case 'paid': return `💰【${l.name}】勾選已繳費`;
-        case 'unpaid': return `【${l.name}】取消已繳費`;
-        case 'settings': return `⚙️ 修改尾牙設定`;
-        case 'clear': return `🧹 清空尾牙名單（${l.detail || ''}）`;
-        default: return l.action || '';
+        case 'join': act = B('#16a34a', '＋ 報名') + ' ' + seat + (l.type === 'pending' ? ' ' + B('#b45309', '⚠️自稱隊員') : l.type === 'family' ? '（家屬／來賓）' : ''); break;
+        case 'cancel': act = B('#dc2626', '❌ 取消報名') + ' ' + seat; break;
+        case 'move': act = B('#2563eb', '🔄 換位') + ` ${escapeHtml(l.fromTable || '')}第${l.fromSeat}位 → ${seat}`; break;
+        case 'edit': act = B('#7c3aed', '✏️ 修改') + ` 原名【${escapeHtml(l.from || '')}】${l.note ? ' 備註：' + escapeHtml(l.note) : ''}`; break;
+        case 'type': act = B('#7c3aed', '👤 身份') + ' 改為 ' + escapeHtml(l.detail || ''); break;
+        case 'paid': act = B('#15803d', '💰 已繳費'); break;
+        case 'unpaid': act = B('#64748b', '↩ 取消已繳費'); break;
+        case 'settings': who = ''; act = B('#d97706', '⚙️ 修改尾牙設定'); break;
+        case 'clear': who = ''; act = B('#dc2626', '🧹 清空尾牙名單') + `（${escapeHtml(l.detail || '')}）`; break;
+        default: act = escapeHtml(l.action || '');
       }
+      const op = l.op ? `<span style="color:#64748b; font-size:11px; margin-left:4px;">[${escapeHtml(l.op)}]</span>` : '';
+      return `<div>• [${escapeHtml(l.time || '')}] ${who}${act} ${op}</div>`;
     }
     function bqRenderLog() {
       const list = Object.values(bqLog || {}).filter(Boolean).sort((a, b) => (b.ts || 0) - (a.ts || 0));
-      document.getElementById('bqLogTitle').innerText = `📋 尾牙異動紀錄（${list.length}）`;
+      document.getElementById('bqLogTitle').innerText = `📋 尾牙異動明細・${list.length} 筆 (${bqLogOpen ? '點擊收合' : '點擊展開'})`;
       document.getElementById('bqLogBody').innerHTML = list.length
-        ? list.slice(0, 300).map(l => `<div>${escapeHtml(l.time || '')}　<b>${escapeHtml(l.op || '')}</b>　${escapeHtml(bqLogText(l))}</div>`).join('')
-        : '<div style="color:#94a3b8;">尚無紀錄</div>';
+        ? list.slice(0, 300).map(bqLogLine).join('')
+        : '<div style="color:#64748b; text-align:center;">（尚無任何尾牙異動紀錄）</div>';
     }
 
     // ---------- 幹部：複製名單 / 清空 ----------

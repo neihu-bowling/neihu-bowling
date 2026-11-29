@@ -7263,6 +7263,10 @@
     #bqOverlay .bq-head .bq-dl { font-size:12px; font-weight:normal; opacity:.95; margin-top:2px; }
     #bqOverlay .bq-back { background:#fff; color:#b3261e; border:none; border-radius:8px; padding:7px 12px; font-weight:900; font-size:13px; cursor:pointer; white-space:nowrap; }
     #bqOverlay .bq-wrap { max-width:640px; margin:0 auto; padding:0 0 30px; }
+    #bqOverlay .bq-info { margin:8px 10px 0; background:#fff; border:1.5px solid #f4b183; border-radius:10px; padding:8px 12px; font-size:14px; line-height:1.7; }
+    #bqOverlay .bq-info:empty { display:none; }
+    #bqOverlay .bq-info b { color:#7c2d12; }
+    #bqOverlay .bq-info a { color:#1d4ed8; text-decoration:underline; word-break:break-all; }
     #bqOverlay .bq-closed { margin:8px 10px 0; background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; border-radius:8px; padding:7px 10px; font-size:13px; font-weight:bold; text-align:center; }
     #bqOverlay .bq-admin { display:flex; gap:6px; flex-wrap:wrap; margin:8px 10px 0; }
     #bqOverlay .bq-admin button { flex:1; min-width:90px; border-radius:7px; padding:7px 6px; font-weight:900; font-size:12.5px; cursor:pointer; border:1px solid #cbd5e1; background:#fff; color:#334155; }
@@ -7317,6 +7321,7 @@
       <button type="button" class="bq-back" onclick="bqClose()">↩ 返回</button>
     </div>
     <div class="bq-wrap">
+      <div id="bqInfo" class="bq-info"></div>
       <div id="bqClosedBanner" class="bq-closed" style="display:none;"></div>
       <div id="bqAdminBar" class="bq-admin" style="display:none;">
         <button type="button" onclick="bqOpenSettings()" style="background:#d97706; color:#fff; border-color:#b45309;">⚙️ 尾牙設定</button>
@@ -7379,6 +7384,12 @@
       <label class="bq-chk"><input type="checkbox" id="bqSetShow"> 顯示「🍻 尾牙報名」按鈕給隊友</label>
       <label>活動名稱</label>
       <input type="text" id="bqSetTitle" maxlength="30">
+      <label>活動時間</label>
+      <input type="text" id="bqSetEventTime" maxlength="40" placeholder="例：2027/01/16（六）18:00">
+      <label>餐廳名稱</label>
+      <input type="text" id="bqSetRestName" maxlength="40" placeholder="例：○○海鮮餐廳">
+      <label>餐廳地址</label>
+      <input type="text" id="bqSetRestAddr" maxlength="80" placeholder="例：台北市內湖區○○路○號">
       <label>報名截止（台灣時間）</label>
       <div style="display:flex; gap:6px;"><input type="date" id="bqSetDate" style="flex:1;"><input type="text" id="bqSetTime" maxlength="5" placeholder="24:00" style="width:80px;"></div>
       <div class="bq-hint">時間可填 24:00（當天午夜）；日期留空 = 不設截止。</div>
@@ -7544,6 +7555,16 @@
       const tables = bqSettings ? bqTables() : [];
       document.getElementById('bqTitle').innerText = '🍻 ' + (s.title || '尾牙報名');
       document.getElementById('bqDeadlineText').innerText = s.deadline ? ('報名截止：' + bqDeadlineLabel(Number(s.deadline))) : '';
+      // 活動資訊 (時間、餐廳、地址、費用)
+      const info = [];
+      if (s.eventTime) info.push(`📅 <b>活動時間：</b>${escapeHtml(s.eventTime)}`);
+      if (s.restName) info.push(`🍽️ <b>餐廳：</b>${escapeHtml(s.restName)}`);
+      if (s.restAddr) info.push(`📍 <b>地址：</b><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.restAddr)}" target="_blank" rel="noopener">${escapeHtml(s.restAddr)}</a>`);
+      if (bqSettings) {
+        const fm = Number(s.feeMember || 0), ff = Number(s.feeFamily || 0);
+        info.push(`💰 <b>費用：</b>${fm ? '隊員 ' + fm + ' 元' : '隊員免費'}・${ff ? '家屬／來賓 ' + ff + ' 元' : '家屬／來賓免費'}`);
+      }
+      document.getElementById('bqInfo').innerHTML = info.map(x => `<div>${x}</div>`).join('');
       const closed = bqClosed();
       const banner = document.getElementById('bqClosedBanner');
       if (closed) { banner.style.display = 'block'; banner.innerText = admin ? '⏰ 報名已截止（隊友不能再報名或取消，幹部仍可調整）' : '⏰ 報名已截止，如需異動請洽幹部'; }
@@ -7894,6 +7915,9 @@
         body.push(`${t.name}${t.reserved ? '🔒' : ''}（${names.length}/${t.seats}）：${names.join('、')}`);
       });
       lines.push(`🍻 ${s.title || '尾牙報名'}（共 ${total} 人）`);
+      if (s.eventTime) lines.push(`活動時間：${s.eventTime}`);
+      if (s.restName) lines.push(`餐廳：${s.restName}`);
+      if (s.restAddr) lines.push(`地址：${s.restAddr}`);
       if (s.deadline) lines.push(`報名截止：${bqDeadlineLabel(Number(s.deadline))}`);
       lines.push('');
       lines.push(...body);
@@ -7949,6 +7973,9 @@
       const s = bqSettings || bqDefaultSettings();
       document.getElementById('bqSetShow').checked = !!s.show;
       document.getElementById('bqSetTitle').value = s.title || '尾牙報名';
+      document.getElementById('bqSetEventTime').value = s.eventTime || '';
+      document.getElementById('bqSetRestName').value = s.restName || '';
+      document.getElementById('bqSetRestAddr').value = s.restAddr || '';
       if (s.deadline) {
         let t = bqTw(Number(s.deadline)), tm = bqPad(t.hh) + ':' + bqPad(t.mi);
         if (t.hh === 0 && t.mi === 0) { t = bqTw(Number(s.deadline) - 60000); tm = '24:00'; }
@@ -8051,6 +8078,9 @@
       const orphan = bqTables().find(t => !keepIds[t.id] && bqSeatsUsedIn(t.id));
       if (orphan) { showToast(`「${orphan.name}」已有人報名，不能刪除。`, 3000, false); return; }
       const newS = { show: document.getElementById('bqSetShow').checked, title: title, deadline: deadline, feeMember: feeM, feeFamily: feeF,
+        eventTime: document.getElementById('bqSetEventTime').value.trim(),
+        restName: document.getElementById('bqSetRestName').value.trim(),
+        restAddr: document.getElementById('bqSetRestAddr').value.trim(),
         tables: bqDraftTables.map(t => ({ id: t.id, name: t.name, seats: t.seats, reserved: !!t.reserved })) };
       try {
         await rtdb.ref('banquet/settings').set(newS);

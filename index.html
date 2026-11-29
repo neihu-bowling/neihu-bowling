@@ -7342,9 +7342,8 @@
       <button type="button" id="bqJoinSelfBtn" class="bq-btn" style="background:#15803d; color:#fff; margin-top:0;" onclick="bqJoinSelf()">🙋 報名我自己</button>
       <label>從隊員名單選擇</label>
       <select id="bqJoinSelect" onchange="bqJoinPicked()"></select>
-      <label>或自由輸入名字（家屬、來賓、名單上沒有的隊員）</label>
+      <label>或自由輸入名字（家屬、來賓）</label>
       <input type="text" id="bqJoinInput" maxlength="20" placeholder="輸入名字" oninput="bqJoinTyped()">
-      <label class="bq-chk" id="bqJoinMemberWrap" style="display:none;"><input type="checkbox" id="bqJoinIsMember"> 我是隊員（名單上沒有）</label>
       <label>備註（選填，例如：家屬）</label>
       <input type="text" id="bqJoinNote" maxlength="20" placeholder="例：王小明的家屬">
       <div class="bq-hint" id="bqJoinBy"></div>
@@ -7362,7 +7361,7 @@
       <label>備註</label>
       <input type="text" id="bqEntryNote" maxlength="20">
       <label>身份</label>
-      <select id="bqEntryType"><option value="member">隊員</option><option value="family">家屬／來賓</option><option value="pending">⚠️ 待確認（自稱隊員）</option></select>
+      <select id="bqEntryType"><option value="member">隊員</option><option value="family">家屬／來賓</option></select>
       <label class="bq-chk"><input type="checkbox" id="bqEntryPaid"> 💰 已繳費</label>
       <label>移到其他座位</label>
       <select id="bqEntryMove"></select>
@@ -7454,10 +7453,17 @@
     }
     function bqClosed() { const dl = bqSettings && bqSettings.deadline; return !!dl && Date.now() >= Number(dl); }
     function bqNowText() { const t = bqTw(Date.now()); return `${bqPad(t.m)}/${bqPad(t.d)} ${bqPad(t.hh)}:${bqPad(t.mi)}`; }
+    // 身份：名字在隊員名單上 ➔ 隊員 (幹部把人加入隊員名單後自動變隊員)；否則依幹部設定，預設家屬／來賓
+    function bqType(e) {
+      if (!e) return 'family';
+      const nm = bqNorm(e.name);
+      if (bqMemberNames().some(n => bqNorm(n) === nm)) return 'member';
+      return e.type === 'member' ? 'member' : 'family';
+    }
     function bqFee(e) {
       const s = bqSettings || {};
-      if (!e || e.type === 'pending') return 0;
-      return Number(e.type === 'member' ? (s.feeMember || 0) : (s.feeFamily || 0)) || 0;
+      if (!e) return 0;
+      return Number(bqType(e) === 'member' ? (s.feeMember || 0) : (s.feeFamily || 0)) || 0;
     }
     function bqWriteLog(item) {
       if (!rtdb) return;
@@ -7547,7 +7553,7 @@
       document.getElementById('bqLogBox').style.display = admin ? 'block' : 'none';
 
       let count = 0, left = 0, resCount = 0;
-      let nMem = 0, nFam = 0, nPend = 0, due = 0, got = 0, nPaid = 0;
+      let nMem = 0, nFam = 0, due = 0, got = 0, nPaid = 0;
       const BQ_COLS = 6; // 每行 6 格，超過 6 人的桌子自動換到下一行
       let html = '';
       if (!tables.length) {
@@ -7572,12 +7578,12 @@
             const attr = `data-bq="${escapeHtml(t.id)}|${si}"`;
             if (e && e.name) {
               count++;
-              if (e.type === 'member') nMem++; else if (e.type === 'pending') nPend++; else nFam++;
+              const ty = bqType(e);
+              if (ty === 'member') nMem++; else nFam++;
               due += bqFee(e);
               if (e.paid) { got += bqFee(e); nPaid++; }
               let sub = '';
-              if (e.type === 'pending') sub += `<small class="bq-pend">⚠️待確認</small>`;
-              else if (e.type !== 'member' && !e.note) sub += `<small>家屬</small>`;
+              if (ty !== 'member' && !e.note) sub += `<small>家屬</small>`;
               if (e.note) sub += `<small>${escapeHtml(e.note)}</small>`;
               if (admin && e.paid) sub += `<small style="color:#15803d; font-weight:bold;">💰已繳</small>`;
               html += `<td ${attr} class="${me && bqNorm(e.name) === me ? 'bq-me' : ''}"><span class="bq-nm">${escapeHtml(e.name)}</span>${sub}</td>`;
@@ -7600,9 +7606,8 @@
       const st = document.getElementById('bqStats');
       if (admin) {
         st.style.display = 'block';
-        st.innerHTML = `👥 隊員 <b>${nMem}</b> 人・家屬／來賓 <b>${nFam}</b> 人・⚠️待確認 <b>${nPend}</b> 人<br>` +
-          `💰 應收 <b>${due}</b> 元・已收 <b>${got}</b> 元（${nPaid} 人已繳）・未收 <b style="color:#b91c1c;">${due - got}</b> 元` +
-          (nPend ? `<br><span style="color:#b45309;">待確認的 ${nPend} 人確認身份後才計費</span>` : '');
+        st.innerHTML = `👥 隊員 <b>${nMem}</b> 人・家屬／來賓 <b>${nFam}</b> 人<br>` +
+          `💰 應收 <b>${due}</b> 元・已收 <b>${got}</b> 元（${nPaid} 人已繳）・未收 <b style="color:#b91c1c;">${due - got}</b> 元`;
       } else {
         st.style.display = 'none';
       }
@@ -7670,22 +7675,17 @@
       document.getElementById('bqJoinSelect').innerHTML = opts.join('');
       document.getElementById('bqJoinInput').value = '';
       document.getElementById('bqJoinNote').value = '';
-      document.getElementById('bqJoinIsMember').checked = false;
-      document.getElementById('bqJoinMemberWrap').style.display = 'none';
       document.getElementById('bqJoinBy').innerText = `報名人：${bqOperator()}（會記錄在幹部的異動明細）`;
       bqShow('bqJoinModal');
     }
     function bqJoinPicked() {
       if (document.getElementById('bqJoinSelect').value) {
         document.getElementById('bqJoinInput').value = '';
-        document.getElementById('bqJoinMemberWrap').style.display = 'none';
       }
     }
     function bqJoinTyped() {
       const v = document.getElementById('bqJoinInput').value.trim();
       if (v) document.getElementById('bqJoinSelect').value = '';
-      const isListed = bqMemberNames().some(n => bqNorm(n) === bqNorm(v));
-      document.getElementById('bqJoinMemberWrap').style.display = (v && !isListed) ? 'flex' : 'none';
     }
     function bqJoinSelf() { bqDoJoin(bqMe(), ''); }
     function bqJoinSubmit() {
@@ -7695,10 +7695,9 @@
       if (!name) { showToast('請選擇或輸入要報名的名字。', 2500, false); return; }
       if (/[.#$\[\]\/]/.test(name)) { showToast('名字不能包含 . # $ [ ] / 等符號。', 3000, false); return; }
       const note = document.getElementById('bqJoinNote').value.trim();
-      const claimMember = !picked && document.getElementById('bqJoinIsMember').checked;
-      bqDoJoin(name, note, claimMember);
+      bqDoJoin(name, note);
     }
-    async function bqDoJoin(name, note, claimMember) {
+    async function bqDoJoin(name, note) {
       const { tid, si } = bqCur;
       const t = bqFindTable(tid);
       const admin = bqAdmin();
@@ -7706,7 +7705,7 @@
       if (!admin && bqClosed()) { showToast('⏰ 報名已截止。', 3000, false); return; }
       if (!admin && t.reserved) { showToast('🔒 這桌是保留桌。', 3000, false); return; }
       const listed = bqMemberNames().some(n => bqNorm(n) === bqNorm(name));
-      const type = listed ? 'member' : (claimMember ? 'pending' : 'family');
+      const type = listed ? 'member' : 'family';
       const key = bqKey(tid, si);
       const entry = { name: name, note: note || '', type: type, by: bqOperator(), ts: Date.now(), time: bqNowText(), paid: false };
       let reason = '';
@@ -7764,7 +7763,7 @@
       document.getElementById('bqEntryTitle').innerText = `${t.name}・第${si + 1}位`;
       document.getElementById('bqEntryName').value = e.name || '';
       document.getElementById('bqEntryNote').value = e.note || '';
-      document.getElementById('bqEntryType').value = e.type || 'family';
+      document.getElementById('bqEntryType').value = bqType(e);
       document.getElementById('bqEntryPaid').checked = !!e.paid;
       const opts = ['<option value="">（不移動）</option>'];
       bqTables().forEach(tt => {
@@ -7820,9 +7819,9 @@
           return;
         }
         bqHide('bqEntryModal');
-        const typeTx = { member: '隊員', family: '家屬／來賓', pending: '待確認' };
+        const typeTx = { member: '隊員', family: '家屬／來賓' };
         if (name !== old.name || note !== (old.note || '')) bqWriteLog({ action: 'edit', name: name, from: old.name, note: note, table: toT.name, seat: toSi + 1 });
-        if (type !== (old.type || 'family')) bqWriteLog({ action: 'type', name: name, detail: typeTx[type] || type });
+        if (type !== bqType(old)) bqWriteLog({ action: 'type', name: name, detail: typeTx[type] || type });
         if (paid !== !!old.paid) bqWriteLog({ action: paid ? 'paid' : 'unpaid', name: name });
         if (toKey !== fromKey) bqWriteLog({ action: 'move', name: name, table: toT.name, seat: toSi + 1, fromTable: fromT ? fromT.name : tid, fromSeat: si + 1 });
         showToast('✅ 已儲存', 2000, false);
@@ -7849,7 +7848,7 @@
       let who = l.name ? `<b>${escapeHtml(l.name)}</b>：` : '';
       let act = '';
       switch (l.action) {
-        case 'join': act = B('#16a34a', '＋ 報名') + ' ' + seat + (l.type === 'pending' ? ' ' + B('#b45309', '⚠️自稱隊員') : l.type === 'family' ? '（家屬／來賓）' : ''); break;
+        case 'join': act = B('#16a34a', '＋ 報名') + ' ' + seat + (l.type === 'family' ? '（家屬／來賓）' : ''); break;
         case 'cancel': act = B('#dc2626', '❌ 取消報名') + ' ' + seat; break;
         case 'move': act = B('#2563eb', '🔄 換位') + ` ${escapeHtml(l.fromTable || '')}第${l.fromSeat}位 → ${seat}`; break;
         case 'edit': act = B('#7c3aed', '✏️ 修改') + ` 原名【${escapeHtml(l.from || '')}】${l.note ? ' 備註：' + escapeHtml(l.note) : ''}`; break;
@@ -7876,7 +7875,7 @@
       const s = bqSettings || {};
       const admin = bqAdmin();
       const lines = [];
-      let total = 0, nMem = 0, nFam = 0, nPend = 0, due = 0, got = 0;
+      let total = 0, nMem = 0, nFam = 0, due = 0, got = 0;
       const body = [];
       bqTables().forEach(t => {
         const names = [];
@@ -7884,9 +7883,10 @@
           const e = bqSeats[bqKey(t.id, k)];
           if (!e || !e.name) continue;
           total++;
-          if (e.type === 'member') nMem++; else if (e.type === 'pending') nPend++; else nFam++;
+          const ty = bqType(e);
+          if (ty === 'member') nMem++; else nFam++;
           due += bqFee(e); if (e.paid) got += bqFee(e);
-          let tag = e.type === 'pending' ? '(待確認)' : e.type !== 'member' ? '(家屬)' : '';
+          let tag = ty !== 'member' ? '(家屬)' : '';
           if (e.note) tag += `(${e.note})`;
           if (admin) tag += e.paid ? '💰' : '';
           names.push(e.name + tag);
@@ -7899,7 +7899,7 @@
       lines.push(...body);
       if (admin) {
         lines.push('');
-        lines.push(`隊員 ${nMem} 人、家屬／來賓 ${nFam} 人、待確認 ${nPend} 人`);
+        lines.push(`隊員 ${nMem} 人、家屬／來賓 ${nFam} 人`);
         lines.push(`應收 ${due} 元、已收 ${got} 元、未收 ${due - got} 元（💰＝已繳費）`);
       }
       return lines.join('\n');

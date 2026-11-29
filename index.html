@@ -7271,9 +7271,10 @@
     #bqOverlay .bq-sum b { display:block; font-size:17px; color:#b3261e; }
     #bqOverlay .bq-stats { margin:8px 10px 0; background:#fff7ed; border:1px solid #fdba74; border-radius:8px; padding:7px 10px; font-size:12.5px; line-height:1.7; }
     #bqOverlay h3 { margin:12px 10px 4px; font-size:14px; color:#555; }
-    #bqOverlay table { border-collapse:collapse; margin:0 6px; width:calc(100% - 12px); table-layout:fixed; background:#fff; }
+    #bqOverlay table { border-collapse:collapse; margin:0 6px 8px; width:calc(100% - 12px); table-layout:fixed; background:#fff; outline:2px solid #94a3b8; outline-offset:-1px; border-radius:6px; box-shadow:0 1px 3px rgba(0,0,0,.12); }
     #bqOverlay td { border:1px solid #cbd5e1; height:40px; text-align:center; font-size:12px; padding:1px; word-break:break-all; line-height:1.15; cursor:pointer; }
     #bqOverlay td.bq-t { background:#fde9c8; font-weight:900; width:16%; cursor:default; }
+    #bqOverlay td.bq-t small.bq-cnt { color:#92400e; font-weight:bold; }
     #bqOverlay td.bq-t.bq-tr { background:#d6cbea; color:#5b3f8a; }
     #bqOverlay td.bq-e { color:#15803d; font-size:16px; }
     #bqOverlay td.bq-n { background:#e5e7eb; cursor:default; }
@@ -7543,7 +7544,7 @@
 
       let count = 0, left = 0, resCount = 0;
       let nMem = 0, nFam = 0, nPend = 0, due = 0, got = 0, nPaid = 0;
-      const maxCols = Math.max(1, ...tables.map(t => t.seats));
+      const BQ_COLS = 6; // 每行 6 格，超過 6 人的桌子自動換到下一行
       let html = '';
       if (!tables.length) {
         html = `<div class="bq-note" style="text-align:center; padding:30px 0;">${admin ? '尚未設定桌位，請按「⚙️ 尾牙設定」建立。' : '尚未開放桌位。'}</div>`;
@@ -7552,12 +7553,16 @@
       while (i < tables.length) {
         let j = i;
         while (j < tables.length && tables[j].seats === tables[i].seats) j++;
-        html += `<h3>${bqSizeLabel(tables[i].seats)}（${j - i} 桌）</h3><table>`;
+        html += `<h3>${bqSizeLabel(tables[i].seats)}（${j - i} 桌）</h3>`;
         for (let k = i; k < j; k++) {
           const t = tables[k];
           if (t.reserved) resCount++;
-          html += `<tr><td class="bq-t${t.reserved ? ' bq-tr' : ''}">${escapeHtml(t.name)}${t.reserved ? '<small>🔒保留</small>' : ''}</td>`;
-          for (let si = 0; si < maxCols; si++) {
+          const rows = Math.ceil(t.seats / BQ_COLS);
+          let used = 0;
+          for (let si = 0; si < t.seats; si++) { const x = bqSeats[bqKey(t.id, si)]; if (x && x.name) used++; }
+          html += `<table><tr><td class="bq-t${t.reserved ? ' bq-tr' : ''}" rowspan="${rows}">${escapeHtml(t.name)}${t.reserved ? '<small>🔒保留</small>' : ''}<small class="bq-cnt">${used}/${t.seats}</small></td>`;
+          for (let si = 0; si < rows * BQ_COLS; si++) {
+            if (si > 0 && si % BQ_COLS === 0) html += '</tr><tr>';
             if (si >= t.seats) { html += '<td class="bq-n"></td>'; continue; }
             const e = bqSeats[bqKey(t.id, si)];
             const attr = `data-bq="${escapeHtml(t.id)}|${si}"`;
@@ -7580,9 +7585,8 @@
               html += `<td ${attr} class="bq-e">＋</td>`;
             }
           }
-          html += '</tr>';
+          html += '</tr></table>';
         }
-        html += '</table>';
         i = j;
       }
       document.getElementById('bqTables').innerHTML = html;

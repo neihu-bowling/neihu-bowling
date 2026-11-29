@@ -7443,6 +7443,9 @@
     let bqLogOpen = false;
     let bqSeatsRef = null, bqLogRef = null;
     let bqBtnKey = '';
+    let bqSettingsLoaded = false; // 已從 Firebase 讀到尾牙設定
+    // 手機記住上次「是否顯示按鈕給隊友」，開網頁時先照這個顯示，Firebase 讀到後再修正
+    function bqCachedShow() { try { return localStorage.getItem('bq_btn_show') === '1'; } catch (e) { return false; } }
     let bqCur = null;           // 目前操作中的座位 { tid, si }
     let bqDraftTables = [];     // 設定視窗中的桌位草稿
     let bqPrevBodyOverflow = '';
@@ -7516,9 +7519,10 @@
       if (!btn) return;
       const s = bqSettings;
       const admin = bqAdmin();
+      const show = bqSettingsLoaded ? !!(s && s.show) : bqCachedShow();
       let key = 'hide';
-      if (admin) key = (s && s.show) ? 'admin-on' : 'admin-off';
-      else if (s && s.show && bqMe()) key = 'on';
+      if (admin) key = show ? 'admin-on' : 'admin-off';
+      else if (show && bqMe()) key = 'on';
       if (key === bqBtnKey) return;
       bqBtnKey = key;
       if (key === 'hide') { btn.style.display = 'none'; return; }
@@ -7534,18 +7538,22 @@
       const go = () => {
         rtdb.ref('banquet/settings').on('value', snap => {
           bqSettings = snap.val();
+          bqSettingsLoaded = true;
+          try { localStorage.setItem('bq_btn_show', (bqSettings && bqSettings.show) ? '1' : '0'); } catch (e) {}
           bqBtnKey = '';
           bqRenderButton();
           if (bqIsOpen) bqRender();
         }, err => console.warn('banquet settings listener error:', err));
       };
       if (typeof firebaseSignInPromise !== 'undefined' && firebaseSignInPromise) firebaseSignInPromise.then(go); else go();
-      setInterval(bqRenderButton, 1000); // 跟著操作者名字 / 管理模式出現或隱藏
+      bqRenderButton(); // 先照手機記住的設定立刻顯示
+      setInterval(bqRenderButton, 200); // 跟著操作者名字 / 管理模式出現或隱藏 (沒變化時不做事)
     }
 
     // ---------- 開關全畫面 ----------
     function bqOpen() {
       if (!rtdb) { showToast('⏳ 資料庫連線中，請稍候再試。', 3000, false); return; }
+      if (!bqAdmin() && !bqSettingsLoaded) { showToast('⏳ 尾牙資料讀取中，請稍候再試。', 3000, false); return; }
       if (!bqAdmin() && !(bqSettings && bqSettings.show)) { showToast('尾牙報名目前未開放。', 3000, false); return; }
       if (!bqAdmin() && !bqMe()) { showToast('請先綁定姓名，才能報名尾牙。', 3000, false); return; }
       bqIsOpen = true;

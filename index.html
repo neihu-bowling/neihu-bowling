@@ -7358,6 +7358,17 @@
     </div>
   </div>
 
+  <!-- 取消他人報名：輸入該隊員 PIN -->
+  <div id="bqPinModal" class="bq-modal">
+    <div class="bq-box">
+      <h4 style="color:#dc2626;">🔒 取消報名驗證</h4>
+      <div class="bq-hint" id="bqPinSub" style="margin-top:0;"></div>
+      <input type="password" id="bqPinInput" maxlength="4" inputmode="numeric" placeholder="輸入 4 碼 PIN 碼" style="width:100%; box-sizing:border-box; padding:9px; margin-top:10px; border-radius:6px; border:1.5px solid #dc2626; font-size:16px; text-align:center; letter-spacing:4px;">
+      <button type="button" class="bq-btn bq-ok" onclick="bqPinSubmit()">驗證並取消報名</button>
+      <button type="button" class="bq-btn bq-no" onclick="bqHide('bqPinModal')">返回</button>
+    </div>
+  </div>
+
   <!-- 幹部：單筆編輯視窗 -->
   <div id="bqEntryModal" class="bq-modal">
     <div class="bq-box">
@@ -7541,7 +7552,7 @@
     function bqClose() {
       bqIsOpen = false;
       document.getElementById('bqOverlay').style.display = 'none';
-      ['bqJoinModal', 'bqEntryModal', 'bqSettingsModal'].forEach(bqHide);
+      ['bqJoinModal', 'bqEntryModal', 'bqSettingsModal', 'bqPinModal'].forEach(bqHide);
       document.body.style.overflow = bqPrevBodyOverflow || '';
       if (bqSeatsRef) { bqSeatsRef.off(); bqSeatsRef = null; }
       if (bqLogRef) { bqLogRef.off(); bqLogRef = null; }
@@ -7635,7 +7646,7 @@
       }
       document.getElementById('bqNote').innerHTML = admin
         ? '點名字：改身份、勾已繳費、移位或取消｜點＋或🔒：幫人報名（幹部可報保留桌）｜灰色＝無座位'
-        : '＋ ＝空位，點一下報名（可幫任何人報名）｜點名字可取消報名｜🔒 ＝保留桌｜灰色＝無座位';
+        : '＋ ＝空位，點一下報名（可幫任何人報名）｜點名字可取消：本人或家人直接取消，其他隊員須輸入他的 PIN 碼，家屬／來賓由報名人取消，或請幹部取消｜🔒 ＝保留桌｜灰色＝無座位';
       if (admin) bqRenderLog();
     }
 
@@ -7670,7 +7681,7 @@
       if (e && e.name) {
         if (admin) { bqOpenEntry(); return; }
         if (e.paid) { showToast('💰【' + e.name + '】已繳費，如需取消請洽幹部。', 3500, false); return; }
-        customConfirm(`確定取消【${e.name}】的尾牙報名？（${t.name}第${si + 1}位）`, ok => { if (ok) bqCancel(tid, si, e.name); });
+        bqTryCancel(t, si, e);
         return;
       }
       if (t.reserved && !admin) { showToast('🔒 這桌是保留桌，請洽幹部安排。', 3000, false); return; }
@@ -7752,7 +7763,44 @@
       } catch (err) { bqFail(err); }
     }
 
-    // ---------- 取消 ----------
+    // ---------- 取消 (比照球道報名：本人／同家庭免 PIN；其他隊員須輸入該隊員 PIN；家屬／來賓由報名人或幹部取消) ----------
+    function bqFindMember(name) {
+      const list = (typeof rawResponse !== 'undefined' && rawResponse && rawResponse.members) ? rawResponse.members : [];
+      const nm = bqNorm(name);
+      return (Array.isArray(list) ? list : Object.values(list)).find(m => m && m.name && bqNorm(m.name) === nm) || null;
+    }
+    function bqTryCancel(t, si, e) {
+      const me = bqMe();
+      const where = `（${t.name}第${si + 1}位）`;
+      const go = msg => customConfirm(msg, ok => { if (ok) bqCancel(t.id, si, e.name); });
+      if (me && bqNorm(me) === bqNorm(e.name)) return go(`確定取消自己的尾牙報名？${where}`);
+      const mem = bqFindMember(e.name);
+      if (mem) {
+        if (me && typeof isSameFamily === 'function' && isSameFamily(me, mem.name)) return go(`確定要幫家人【${e.name}】取消尾牙報名？${where}`);
+        if (mem.pin && String(mem.pin).trim() !== '') { bqOpenPin(t, si, e); return; }
+        showToast(`【${e.name}】尚未設定 PIN 碼，請洽幹部取消。`, 3500, false);
+        return;
+      }
+      // 家屬／來賓 (不在隊員名單)：由當初的報名人或幹部取消
+      if (me && e.by && bqNorm(e.by) === bqNorm(me)) return go(`確定取消你幫【${e.name}】報名的尾牙？${where}`);
+      showToast(`【${e.name}】由 ${e.by || '其他人'} 報名，請由報名人或幹部取消。`, 3500, false);
+    }
+    function bqOpenPin(t, si, e) {
+      bqCur = { tid: t.id, si: si, name: e.name };
+      document.getElementById('bqPinSub').innerText = `要取消【${e.name}】的尾牙報名（${t.name}第${si + 1}位），請輸入【${e.name}】的 4 碼 PIN 碼。`;
+      document.getElementById('bqPinInput').value = '';
+      bqShow('bqPinModal');
+      setTimeout(() => { try { document.getElementById('bqPinInput').focus(); } catch (er) {} }, 50);
+    }
+    function bqPinSubmit() {
+      const c = bqCur;
+      if (!c || !c.name) return;
+      const mem = bqFindMember(c.name);
+      const pin = document.getElementById('bqPinInput').value.trim();
+      if (!mem || !mem.pin || String(mem.pin).trim() !== pin) { showToast('⚠️ 取消失敗，PIN 碼不符！', 3000, false); return; }
+      bqHide('bqPinModal');
+      bqCancel(c.tid, c.si, c.name);
+    }
     async function bqCancel(tid, si, expectName) {
       const key = bqKey(tid, si);
       const t = bqFindTable(tid);

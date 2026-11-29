@@ -820,6 +820,8 @@
         <span id="operatorBadge" class="operator-badge">載入中...</span>
       </div>
       <div style="display:flex; align-items:center; gap:4px; margin-left:auto;">
+        <!-- ★ 2026-11-29 🍻 尾牙報名按鈕 (幹部於「⚙️ 尾牙設定」開關) -->
+        <button type="button" id="banquetBtn" onclick="bqOpen()" style="display:none; font-size:11px; font-weight:900; padding:2px 8px; border-radius:4px; cursor:pointer; white-space:nowrap;"></button>
         <!-- ★ 2026-10-28 登記補位按鈕 (只顯示自己的補位狀態) -->
         <button type="button" id="waitlistBtn" onclick="openWaitlistMain()" style="display:none; font-size:11px; font-weight:900; padding:2px 8px; border-radius:4px; cursor:pointer; white-space:nowrap;"></button>
         <button type="button" onclick="openChangePinModal()" style="border:1px solid #cbd5e1; background:#f8fafc; color:#334155; font-size:11px; font-weight:bold; padding:2px 8px; border-radius:4px; cursor:pointer;">🔑 改PIN</button>
@@ -7251,6 +7253,788 @@
       });
       setInterval(fetchData, 30000);
     };
+  </script>
+
+  <!-- ==================== ★ 2026-11-29 🍻 尾牙報名 (HJ 確認版，獨立功能：只讀寫 Firebase banquet，不影響球道報名) ==================== -->
+  <style>
+    #bqOverlay { display:none; position:fixed; top:0; left:0; right:0; bottom:0; z-index:9990; background:#f4f1ea; overflow-y:auto; -webkit-overflow-scrolling:touch; color:#1f2937; }
+    #bqOverlay .bq-head { position:sticky; top:0; z-index:2; background:#b3261e; color:#fff; padding:10px 12px; display:flex; align-items:center; gap:8px; }
+    #bqOverlay .bq-head h2 { margin:0; font-size:18px; font-weight:900; flex:1; min-width:0; }
+    #bqOverlay .bq-head .bq-dl { font-size:12px; font-weight:normal; opacity:.95; margin-top:2px; }
+    #bqOverlay .bq-back { background:#fff; color:#b3261e; border:none; border-radius:8px; padding:7px 12px; font-weight:900; font-size:13px; cursor:pointer; white-space:nowrap; }
+    #bqOverlay .bq-wrap { max-width:640px; margin:0 auto; padding:0 0 30px; }
+    #bqOverlay .bq-closed { margin:8px 10px 0; background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; border-radius:8px; padding:7px 10px; font-size:13px; font-weight:bold; text-align:center; }
+    #bqOverlay .bq-admin { display:flex; gap:6px; flex-wrap:wrap; margin:8px 10px 0; }
+    #bqOverlay .bq-admin button { flex:1; min-width:90px; border-radius:7px; padding:7px 6px; font-weight:900; font-size:12.5px; cursor:pointer; border:1px solid #cbd5e1; background:#fff; color:#334155; }
+    #bqOverlay .bq-sum { display:flex; gap:6px; padding:8px 10px 0; }
+    #bqOverlay .bq-sum span { flex:1; background:#fff; border-radius:8px; padding:5px 4px; text-align:center; font-size:12px; }
+    #bqOverlay .bq-sum b { display:block; font-size:17px; color:#b3261e; }
+    #bqOverlay .bq-stats { margin:8px 10px 0; background:#fff7ed; border:1px solid #fdba74; border-radius:8px; padding:7px 10px; font-size:12.5px; line-height:1.7; }
+    #bqOverlay h3 { margin:12px 10px 4px; font-size:14px; color:#555; }
+    #bqOverlay table { border-collapse:collapse; margin:0 6px; width:calc(100% - 12px); table-layout:fixed; background:#fff; }
+    #bqOverlay td { border:1px solid #cbd5e1; height:40px; text-align:center; font-size:12px; padding:1px; word-break:break-all; line-height:1.15; cursor:pointer; }
+    #bqOverlay td.bq-t { background:#fde9c8; font-weight:900; width:16%; cursor:default; }
+    #bqOverlay td.bq-t.bq-tr { background:#d6cbea; color:#5b3f8a; }
+    #bqOverlay td.bq-e { color:#15803d; font-size:16px; }
+    #bqOverlay td.bq-n { background:#e5e7eb; cursor:default; }
+    #bqOverlay td.bq-l { background:#efeaf7; color:#7c6a9c; font-size:11px; }
+    #bqOverlay td.bq-me { background:#dcfce7; }
+    #bqOverlay td small { display:block; color:#6b7280; font-size:10px; margin-top:1px; }
+    #bqOverlay td small.bq-pend { color:#b45309; font-weight:bold; }
+    #bqOverlay .bq-note { font-size:11.5px; color:#555; margin:8px 12px; line-height:1.6; }
+    #bqOverlay .bq-log { margin:10px 10px 0; background:#fff; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; }
+    #bqOverlay .bq-log-h { padding:8px 10px; font-weight:900; cursor:pointer; }
+    #bqOverlay .bq-log-b { display:none; border-top:1px dashed #cbd5e1; padding:6px 10px; max-height:260px; overflow-y:auto; line-height:1.7; }
+    .bq-modal { display:none; position:fixed; top:0; left:0; right:0; bottom:0; z-index:10001; background:rgba(0,0,0,.5); align-items:center; justify-content:center; padding:10px; overflow-y:auto; }
+    .bq-box { background:#fff; border-radius:12px; width:100%; max-width:420px; padding:16px; box-sizing:border-box; max-height:94vh; overflow-y:auto; color:#1f2937; }
+    .bq-box h4 { margin:0 0 10px; font-size:16px; font-weight:900; }
+    .bq-box label { display:block; font-size:12.5px; color:#475569; margin-top:8px; font-weight:bold; }
+    .bq-box input[type=text], .bq-box input[type=number], .bq-box input[type=date], .bq-box select { width:100%; box-sizing:border-box; padding:8px; margin-top:3px; font-size:15px; border:1px solid #bbb; border-radius:6px; background:#fff; }
+    .bq-box .bq-chk { display:flex; align-items:center; gap:6px; font-size:14px; margin-top:10px; color:#1f2937; font-weight:normal; }
+    .bq-box .bq-chk input { width:18px; height:18px; }
+    .bq-btn { display:block; width:100%; text-align:center; padding:10px; border-radius:8px; margin-top:8px; font-weight:900; font-size:14.5px; border:none; cursor:pointer; }
+    .bq-ok { background:#b3261e; color:#fff; }
+    .bq-no { background:#eee; color:#333; }
+    .bq-warn { background:#fff; color:#b91c1c; border:1px solid #fca5a5; }
+    .bq-hint { font-size:12px; color:#64748b; margin-top:6px; line-height:1.5; }
+    .bq-trow { display:flex; gap:4px; align-items:center; margin-top:5px; }
+    .bq-trow input[type=text] { flex:1; min-width:0; margin:0; padding:6px; font-size:14px; }
+    .bq-trow input[type=number] { width:52px; margin:0; padding:6px; font-size:14px; }
+    .bq-trow .bq-rs { font-size:12px; white-space:nowrap; display:flex; align-items:center; gap:2px; }
+    .bq-trow button { border:1px solid #fca5a5; background:#fff; color:#b91c1c; border-radius:6px; padding:5px 7px; font-size:12px; cursor:pointer; }
+    .bq-trow button:disabled { opacity:.35; cursor:not-allowed; }
+    .bq-gen { display:flex; gap:4px; align-items:center; margin-top:5px; font-size:13px; }
+    .bq-gen input { width:56px !important; margin:0 !important; padding:5px !important; }
+  </style>
+
+  <div id="bqOverlay">
+    <div class="bq-head">
+      <div style="flex:1; min-width:0;"><h2 id="bqTitle">🍻 尾牙報名</h2><div class="bq-dl" id="bqDeadlineText"></div></div>
+      <button type="button" class="bq-back" onclick="bqClose()">↩ 返回</button>
+    </div>
+    <div class="bq-wrap">
+      <div id="bqClosedBanner" class="bq-closed" style="display:none;"></div>
+      <div id="bqAdminBar" class="bq-admin" style="display:none;">
+        <button type="button" onclick="bqOpenSettings()" style="background:#d97706; color:#fff; border-color:#b45309;">⚙️ 尾牙設定</button>
+        <button type="button" onclick="bqCopyList()">📋 複製名單</button>
+        <button type="button" onclick="bqClearAll()" style="color:#b91c1c; border-color:#fca5a5;">🧹 清空名單</button>
+      </div>
+      <div class="bq-sum"><span>已報名<b id="bqSumCount">0</b></span><span>剩餘座位<b id="bqSumLeft">0</b></span><span>保留桌<b id="bqSumRes">0</b></span></div>
+      <div id="bqStats" class="bq-stats" style="display:none;"></div>
+      <div id="bqTables"></div>
+      <div class="bq-note" id="bqNote"></div>
+      <div id="bqLogBox" class="bq-log" style="display:none;">
+        <div class="bq-log-h" onclick="bqToggleLog()"><span id="bqLogTitle">📋 尾牙異動紀錄</span> <span id="bqLogIcon" style="float:right; font-weight:normal;">▶ 展開</span></div>
+        <div class="bq-log-b" id="bqLogBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 報名視窗 -->
+  <div id="bqJoinModal" class="bq-modal">
+    <div class="bq-box">
+      <h4 id="bqJoinTitle">報名</h4>
+      <button type="button" id="bqJoinSelfBtn" class="bq-btn" style="background:#15803d; color:#fff; margin-top:0;" onclick="bqJoinSelf()">🙋 報名我自己</button>
+      <label>從隊員名單選擇</label>
+      <select id="bqJoinSelect" onchange="bqJoinPicked()"></select>
+      <label>或自由輸入名字（家屬、來賓、名單上沒有的隊員）</label>
+      <input type="text" id="bqJoinInput" maxlength="20" placeholder="輸入名字" oninput="bqJoinTyped()">
+      <label class="bq-chk" id="bqJoinMemberWrap" style="display:none;"><input type="checkbox" id="bqJoinIsMember"> 我是隊員（名單上沒有）</label>
+      <label>備註（選填，例如：家屬）</label>
+      <input type="text" id="bqJoinNote" maxlength="20" placeholder="例：王小明的家屬">
+      <div class="bq-hint" id="bqJoinBy"></div>
+      <button type="button" class="bq-btn bq-ok" onclick="bqJoinSubmit()">✅ 確認報名</button>
+      <button type="button" class="bq-btn bq-no" onclick="bqHide('bqJoinModal')">返回</button>
+    </div>
+  </div>
+
+  <!-- 幹部：單筆編輯視窗 -->
+  <div id="bqEntryModal" class="bq-modal">
+    <div class="bq-box">
+      <h4 id="bqEntryTitle">報名資料</h4>
+      <label>名字</label>
+      <input type="text" id="bqEntryName" maxlength="20">
+      <label>備註</label>
+      <input type="text" id="bqEntryNote" maxlength="20">
+      <label>身份</label>
+      <select id="bqEntryType"><option value="member">隊員</option><option value="family">家屬／來賓</option><option value="pending">⚠️ 待確認（自稱隊員）</option></select>
+      <label class="bq-chk"><input type="checkbox" id="bqEntryPaid"> 💰 已繳費</label>
+      <label>移到其他座位</label>
+      <select id="bqEntryMove"></select>
+      <div class="bq-hint" id="bqEntryInfo"></div>
+      <button type="button" class="bq-btn bq-ok" onclick="bqEntrySave()">💾 儲存</button>
+      <button type="button" class="bq-btn bq-warn" onclick="bqEntryCancel()">❌ 取消此人報名</button>
+      <button type="button" class="bq-btn bq-no" onclick="bqHide('bqEntryModal')">返回</button>
+    </div>
+  </div>
+
+  <!-- 幹部：尾牙設定視窗 -->
+  <div id="bqSettingsModal" class="bq-modal">
+    <div class="bq-box">
+      <h4>⚙️ 尾牙設定</h4>
+      <label class="bq-chk"><input type="checkbox" id="bqSetShow"> 顯示「🍻 尾牙報名」按鈕給隊友</label>
+      <label>活動名稱</label>
+      <input type="text" id="bqSetTitle" maxlength="30">
+      <label>報名截止（台灣時間）</label>
+      <div style="display:flex; gap:6px;"><input type="date" id="bqSetDate" style="flex:1;"><input type="text" id="bqSetTime" maxlength="5" placeholder="24:00" style="width:80px;"></div>
+      <div class="bq-hint">時間可填 24:00（當天午夜）；日期留空 = 不設截止。</div>
+      <div style="display:flex; gap:6px;">
+        <div style="flex:1;"><label>隊員費用（元）</label><input type="number" id="bqSetFeeM" min="0" step="1"></div>
+        <div style="flex:1;"><label>家屬／來賓費用（元）</label><input type="number" id="bqSetFeeF" min="0" step="1"></div>
+      </div>
+      <label>桌位（桌名・人數・保留桌）</label>
+      <div class="bq-hint">已有人報名的桌子不能刪除，人數也不能少於已坐到的位置。</div>
+      <div id="bqSetTables"></div>
+      <button type="button" class="bq-btn bq-no" onclick="bqSetAddTable()">＋ 新增一桌</button>
+      <label>快速產生桌位（名單必須是空的）</label>
+      <div id="bqSetGen"></div>
+      <button type="button" class="bq-btn bq-no" onclick="bqSetGenerate()">🔄 依上面數量重新產生桌位</button>
+      <button type="button" class="bq-btn bq-ok" onclick="bqSaveSettings()">💾 儲存設定</button>
+      <button type="button" class="bq-btn bq-no" onclick="bqHide('bqSettingsModal')">返回</button>
+    </div>
+  </div>
+
+  <script>
+    // ==================== ★ 2026-11-29 🍻 尾牙報名 ====================
+    // 資料只放在 Firebase banquet/ (settings 設定、seats 名單、log 異動紀錄)，不碰 data/config/members/waitlist 等現有資料
+    const BQ_MAX_SEATS = 12;
+    const BQ_DEFAULT_GEN = [[6, 13], [4, 15], [2, 1]];
+    let bqSettings = null;      // banquet/settings
+    let bqSeats = {};           // banquet/seats  { 't1_s0': {name,note,type,by,time,paid,...} }
+    let bqLog = {};             // banquet/log
+    let bqIsOpen = false;
+    let bqLogOpen = false;
+    let bqSeatsRef = null, bqLogRef = null;
+    let bqBtnKey = '';
+    let bqCur = null;           // 目前操作中的座位 { tid, si }
+    let bqDraftTables = [];     // 設定視窗中的桌位草稿
+    let bqPrevBodyOverflow = '';
+
+    function bqDefaultDeadline() { return Date.parse('2027-01-10T00:00:00+08:00'); }
+    function bqDefaultSettings() {
+      return { show: false, title: '尾牙報名', deadline: bqDefaultDeadline(), feeMember: 0, feeFamily: 700, tables: bqGenTables(BQ_DEFAULT_GEN) };
+    }
+    function bqGenTables(gen) {
+      const out = []; let n = 0;
+      gen.forEach(([seats, count]) => { for (let i = 0; i < count; i++) { n++; out.push({ id: 't' + n, name: '第' + n + '桌', seats: seats, reserved: false }); } });
+      return out;
+    }
+    function bqTables() {
+      const s = bqSettings || {};
+      const raw = s.tables ? (Array.isArray(s.tables) ? s.tables : Object.values(s.tables)) : [];
+      return raw.filter(t => t && t.id).map(t => ({ id: String(t.id), name: String(t.name || t.id), seats: Math.max(1, Math.min(BQ_MAX_SEATS, parseInt(t.seats, 10) || 1)), reserved: !!t.reserved }));
+    }
+    function bqKey(tid, si) { return tid + '_s' + si; }
+    function bqNorm(n) { return String(n || '').replace(/\s+/g, '').toLowerCase(); }
+    function bqMemberNames() {
+      const list = (typeof rawResponse !== 'undefined' && rawResponse && rawResponse.members) ? rawResponse.members : [];
+      const names = [];
+      (Array.isArray(list) ? list : Object.values(list)).forEach(m => { if (m && m.name && names.indexOf(String(m.name).trim()) < 0) names.push(String(m.name).trim()); });
+      return names.sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+    }
+    function bqMe() { return (typeof currentUserName !== 'undefined' && currentUserName) ? String(currentUserName) : ''; }
+    function bqAdmin() { return (typeof isAdmin !== 'undefined') && !!isAdmin; }
+    function bqOperator() { return bqMe() || (bqAdmin() ? '幹部' : ''); }
+    // 台灣時間 (不依手機時區)
+    function bqTw(ms) {
+      const d = new Date(ms + 8 * 3600 * 1000);
+      return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), hh: d.getUTCHours(), mi: d.getUTCMinutes(), wd: d.getUTCDay() };
+    }
+    function bqPad(n) { return String(n).padStart(2, '0'); }
+    function bqDeadlineLabel(ms) {
+      if (!ms) return '';
+      let t = bqTw(ms), hhmm = bqPad(t.hh) + ':' + bqPad(t.mi);
+      if (t.hh === 0 && t.mi === 0) { t = bqTw(ms - 60000); hhmm = '24:00'; }
+      return `${t.y}/${bqPad(t.m)}/${bqPad(t.d)}（${'日一二三四五六'[t.wd]}）${hhmm}`;
+    }
+    function bqClosed() { const dl = bqSettings && bqSettings.deadline; return !!dl && Date.now() >= Number(dl); }
+    function bqNowText() { const t = bqTw(Date.now()); return `${bqPad(t.m)}/${bqPad(t.d)} ${bqPad(t.hh)}:${bqPad(t.mi)}`; }
+    function bqFee(e) {
+      const s = bqSettings || {};
+      if (!e || e.type === 'pending') return 0;
+      return Number(e.type === 'member' ? (s.feeMember || 0) : (s.feeFamily || 0)) || 0;
+    }
+    function bqWriteLog(item) {
+      if (!rtdb) return;
+      const entry = Object.assign({ ts: Date.now(), time: bqNowText(), op: bqOperator() }, item);
+      rtdb.ref('banquet/log').push(entry).catch(err => console.warn('banquet log error:', err));
+    }
+    function bqHide(id) { const el = document.getElementById(id); if (el) el.style.display = 'none'; }
+    function bqShow(id) { const el = document.getElementById(id); if (el) el.style.display = 'flex'; }
+    function bqFail(err) { console.warn('banquet error:', err); showToast('❌ 存檔失敗，請檢查網路後再試一次（若持續發生請洽幹部）', 4000, false); }
+
+    // ---------- 按鈕 (操作者列，🔑改PIN 旁) ----------
+    function bqRenderButton() {
+      const btn = document.getElementById('banquetBtn');
+      if (!btn) return;
+      const s = bqSettings;
+      const admin = bqAdmin();
+      let key = 'hide';
+      if (admin) key = (s && s.show) ? 'admin-on' : 'admin-off';
+      else if (s && s.show && bqMe()) key = 'on';
+      if (key === bqBtnKey) return;
+      bqBtnKey = key;
+      if (key === 'hide') { btn.style.display = 'none'; return; }
+      btn.style.display = 'inline-block';
+      btn.innerText = key === 'admin-off' ? '🍻 尾牙(未開放)' : '🍻 尾牙報名';
+      btn.style.background = key === 'admin-off' ? '#f1f5f9' : '#b3261e';
+      btn.style.color = key === 'admin-off' ? '#64748b' : '#ffffff';
+      btn.style.border = key === 'admin-off' ? '1px dashed #94a3b8' : '1px solid #991b1b';
+    }
+
+    function bqStart() {
+      if (typeof rtdb === 'undefined' || !rtdb) return;
+      const go = () => {
+        rtdb.ref('banquet/settings').on('value', snap => {
+          bqSettings = snap.val();
+          bqBtnKey = '';
+          bqRenderButton();
+          if (bqIsOpen) bqRender();
+        }, err => console.warn('banquet settings listener error:', err));
+      };
+      if (typeof firebaseSignInPromise !== 'undefined' && firebaseSignInPromise) firebaseSignInPromise.then(go); else go();
+      setInterval(bqRenderButton, 1000); // 跟著操作者名字 / 管理模式出現或隱藏
+    }
+
+    // ---------- 開關全畫面 ----------
+    function bqOpen() {
+      if (!rtdb) { showToast('⏳ 資料庫連線中，請稍候再試。', 3000, false); return; }
+      if (!bqAdmin() && !(bqSettings && bqSettings.show)) { showToast('尾牙報名目前未開放。', 3000, false); return; }
+      if (!bqAdmin() && !bqMe()) { showToast('請先綁定姓名，才能報名尾牙。', 3000, false); return; }
+      bqIsOpen = true;
+      bqPrevBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      document.getElementById('bqOverlay').style.display = 'block';
+      bqRender();
+      if (!bqSeatsRef) {
+        bqSeatsRef = rtdb.ref('banquet/seats');
+        bqSeatsRef.on('value', snap => { bqSeats = snap.val() || {}; if (bqIsOpen) bqRender(); }, err => console.warn('banquet seats listener error:', err));
+      }
+      if (bqAdmin() && !bqLogRef) {
+        bqLogRef = rtdb.ref('banquet/log');
+        bqLogRef.on('value', snap => { bqLog = snap.val() || {}; if (bqIsOpen) bqRenderLog(); }, err => console.warn('banquet log listener error:', err));
+      }
+    }
+    function bqClose() {
+      bqIsOpen = false;
+      document.getElementById('bqOverlay').style.display = 'none';
+      ['bqJoinModal', 'bqEntryModal', 'bqSettingsModal'].forEach(bqHide);
+      document.body.style.overflow = bqPrevBodyOverflow || '';
+      if (bqSeatsRef) { bqSeatsRef.off(); bqSeatsRef = null; }
+      if (bqLogRef) { bqLogRef.off(); bqLogRef = null; }
+    }
+
+    // ---------- 主畫面 ----------
+    function bqSizeLabel(n) { const c = ['', '一', '兩', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二']; return (c[n] || n) + '人桌'; }
+    function bqRender() {
+      const s = bqSettings || bqDefaultSettings();
+      const admin = bqAdmin();
+      const me = bqNorm(bqMe());
+      const tables = bqSettings ? bqTables() : [];
+      document.getElementById('bqTitle').innerText = '🍻 ' + (s.title || '尾牙報名');
+      document.getElementById('bqDeadlineText').innerText = s.deadline ? ('報名截止：' + bqDeadlineLabel(Number(s.deadline))) : '';
+      const closed = bqClosed();
+      const banner = document.getElementById('bqClosedBanner');
+      if (closed) { banner.style.display = 'block'; banner.innerText = admin ? '⏰ 報名已截止（隊友不能再報名或取消，幹部仍可調整）' : '⏰ 報名已截止，如需異動請洽幹部'; }
+      else if (admin && !s.show) { banner.style.display = 'block'; banner.innerText = '🙈 目前隊友看不到尾牙按鈕（可在 ⚙️ 尾牙設定 開啟）'; }
+      else banner.style.display = 'none';
+      document.getElementById('bqAdminBar').style.display = admin ? 'flex' : 'none';
+      document.getElementById('bqLogBox').style.display = admin ? 'block' : 'none';
+
+      let count = 0, left = 0, resCount = 0;
+      let nMem = 0, nFam = 0, nPend = 0, due = 0, got = 0, nPaid = 0;
+      const maxCols = Math.max(1, ...tables.map(t => t.seats));
+      let html = '';
+      if (!tables.length) {
+        html = `<div class="bq-note" style="text-align:center; padding:30px 0;">${admin ? '尚未設定桌位，請按「⚙️ 尾牙設定」建立。' : '尚未開放桌位。'}</div>`;
+      }
+      let i = 0;
+      while (i < tables.length) {
+        let j = i;
+        while (j < tables.length && tables[j].seats === tables[i].seats) j++;
+        html += `<h3>${bqSizeLabel(tables[i].seats)}（${j - i} 桌）</h3><table>`;
+        for (let k = i; k < j; k++) {
+          const t = tables[k];
+          if (t.reserved) resCount++;
+          html += `<tr><td class="bq-t${t.reserved ? ' bq-tr' : ''}">${escapeHtml(t.name)}${t.reserved ? '<small>🔒保留</small>' : ''}</td>`;
+          for (let si = 0; si < maxCols; si++) {
+            if (si >= t.seats) { html += '<td class="bq-n"></td>'; continue; }
+            const e = bqSeats[bqKey(t.id, si)];
+            const attr = `data-bq="${escapeHtml(t.id)}|${si}"`;
+            if (e && e.name) {
+              count++;
+              if (e.type === 'member') nMem++; else if (e.type === 'pending') nPend++; else nFam++;
+              due += bqFee(e);
+              if (e.paid) { got += bqFee(e); nPaid++; }
+              let sub = '';
+              if (e.type === 'pending') sub += `<small class="bq-pend">⚠️待確認</small>`;
+              else if (e.type !== 'member' && !e.note) sub += `<small>家屬</small>`;
+              if (e.note) sub += `<small>${escapeHtml(e.note)}</small>`;
+              if (e.by && bqNorm(e.by) !== bqNorm(e.name)) sub += `<small>由 ${escapeHtml(e.by)} 代報</small>`;
+              if (admin && e.paid) sub += `<small style="color:#15803d; font-weight:bold;">💰已繳</small>`;
+              html += `<td ${attr} class="${me && bqNorm(e.name) === me ? 'bq-me' : ''}">${escapeHtml(e.name)}${sub}</td>`;
+            } else if (t.reserved) {
+              html += `<td ${attr} class="bq-l">🔒</td>`;
+            } else {
+              left++;
+              html += `<td ${attr} class="bq-e">＋</td>`;
+            }
+          }
+          html += '</tr>';
+        }
+        html += '</table>';
+        i = j;
+      }
+      document.getElementById('bqTables').innerHTML = html;
+      document.getElementById('bqSumCount').innerText = count;
+      document.getElementById('bqSumLeft').innerText = left;
+      document.getElementById('bqSumRes').innerText = resCount;
+      const st = document.getElementById('bqStats');
+      if (admin) {
+        st.style.display = 'block';
+        st.innerHTML = `👥 隊員 <b>${nMem}</b> 人・家屬／來賓 <b>${nFam}</b> 人・⚠️待確認 <b>${nPend}</b> 人<br>` +
+          `💰 應收 <b>${due}</b> 元・已收 <b>${got}</b> 元（${nPaid} 人已繳）・未收 <b style="color:#b91c1c;">${due - got}</b> 元` +
+          (nPend ? `<br><span style="color:#b45309;">待確認的 ${nPend} 人確認身份後才計費</span>` : '');
+      } else {
+        st.style.display = 'none';
+      }
+      document.getElementById('bqNote').innerHTML = admin
+        ? '點名字：改身份、勾已繳費、移位或取消｜點＋或🔒：幫人報名（幹部可報保留桌）｜灰色＝無座位'
+        : '＋ ＝空位，點一下報名（可幫任何人報名）｜點名字可取消報名｜🔒 ＝保留桌｜灰色＝無座位';
+      if (admin) bqRenderLog();
+    }
+
+    document.addEventListener('click', ev => {
+      const td = ev.target && ev.target.closest ? ev.target.closest('#bqTables td[data-bq]') : null;
+      if (!td) return;
+      const parts = td.getAttribute('data-bq').split('|');
+      bqClickSeat(parts[0], parseInt(parts[1], 10));
+    });
+
+    function bqFindTable(tid) { return bqTables().find(t => t.id === tid) || null; }
+
+    function bqClickSeat(tid, si) {
+      const admin = bqAdmin();
+      const t = bqFindTable(tid);
+      if (!t) return;
+      const e = bqSeats[bqKey(tid, si)];
+      if (!admin && bqClosed()) { showToast('⏰ 報名已截止，如需異動請洽幹部。', 3000, false); return; }
+      bqCur = { tid, si };
+      if (e && e.name) {
+        if (admin) { bqOpenEntry(); return; }
+        if (e.paid) { showToast('💰【' + e.name + '】已繳費，如需取消請洽幹部。', 3500, false); return; }
+        customConfirm(`確定取消【${e.name}】的尾牙報名？（${t.name}第${si + 1}位）`, ok => { if (ok) bqCancel(tid, si, e.name); });
+        return;
+      }
+      if (t.reserved && !admin) { showToast('🔒 這桌是保留桌，請洽幹部安排。', 3000, false); return; }
+      if (!admin && !bqMe()) { showToast('請先綁定姓名，才能報名尾牙。', 3000, false); return; }
+      bqOpenJoin();
+    }
+
+    // ---------- 報名 ----------
+    function bqRegisteredSet() {
+      const set = {};
+      Object.values(bqSeats || {}).forEach(e => { if (e && e.name) set[bqNorm(e.name)] = true; });
+      return set;
+    }
+    function bqOpenJoin() {
+      const t = bqFindTable(bqCur.tid);
+      const reg = bqRegisteredSet();
+      const me = bqMe();
+      document.getElementById('bqJoinTitle').innerText = `${t.name}・第${bqCur.si + 1}位 報名`;
+      const selfBtn = document.getElementById('bqJoinSelfBtn');
+      selfBtn.style.display = (me && !reg[bqNorm(me)]) ? 'block' : 'none';
+      if (me) selfBtn.innerText = `🙋 報名我自己（${me}）`;
+      const opts = ['<option value="">— 從名單選擇 —</option>'];
+      bqMemberNames().forEach(n => { if (!reg[bqNorm(n)]) opts.push(`<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`); });
+      document.getElementById('bqJoinSelect').innerHTML = opts.join('');
+      document.getElementById('bqJoinInput').value = '';
+      document.getElementById('bqJoinNote').value = '';
+      document.getElementById('bqJoinIsMember').checked = false;
+      document.getElementById('bqJoinMemberWrap').style.display = 'none';
+      document.getElementById('bqJoinBy').innerText = `報名人：${bqOperator()}（幫別人報名時會顯示「由 ${bqOperator()} 代報」）`;
+      bqShow('bqJoinModal');
+    }
+    function bqJoinPicked() {
+      if (document.getElementById('bqJoinSelect').value) {
+        document.getElementById('bqJoinInput').value = '';
+        document.getElementById('bqJoinMemberWrap').style.display = 'none';
+      }
+    }
+    function bqJoinTyped() {
+      const v = document.getElementById('bqJoinInput').value.trim();
+      if (v) document.getElementById('bqJoinSelect').value = '';
+      const isListed = bqMemberNames().some(n => bqNorm(n) === bqNorm(v));
+      document.getElementById('bqJoinMemberWrap').style.display = (v && !isListed) ? 'flex' : 'none';
+    }
+    function bqJoinSelf() { bqDoJoin(bqMe(), ''); }
+    function bqJoinSubmit() {
+      const picked = document.getElementById('bqJoinSelect').value;
+      const typed = document.getElementById('bqJoinInput').value.trim().replace(/\s+/g, ' ');
+      const name = picked || typed;
+      if (!name) { showToast('請選擇或輸入要報名的名字。', 2500, false); return; }
+      if (/[.#$\[\]\/]/.test(name)) { showToast('名字不能包含 . # $ [ ] / 等符號。', 3000, false); return; }
+      const note = document.getElementById('bqJoinNote').value.trim();
+      const claimMember = !picked && document.getElementById('bqJoinIsMember').checked;
+      bqDoJoin(name, note, claimMember);
+    }
+    async function bqDoJoin(name, note, claimMember) {
+      const { tid, si } = bqCur;
+      const t = bqFindTable(tid);
+      const admin = bqAdmin();
+      if (!t) return;
+      if (!admin && bqClosed()) { showToast('⏰ 報名已截止。', 3000, false); return; }
+      if (!admin && t.reserved) { showToast('🔒 這桌是保留桌。', 3000, false); return; }
+      const listed = bqMemberNames().some(n => bqNorm(n) === bqNorm(name));
+      const type = listed ? 'member' : (claimMember ? 'pending' : 'family');
+      const key = bqKey(tid, si);
+      const entry = { name: name, note: note || '', type: type, by: bqOperator(), ts: Date.now(), time: bqNowText(), paid: false };
+      let reason = '';
+      showToast('⏳ 報名中...', 0, true);
+      try {
+        const res = await rtdb.ref('banquet/seats').transaction(cur => {
+          cur = cur || {};
+          reason = '';
+          if (cur[key] && cur[key].name) { reason = 'taken'; return; }
+          const dup = Object.keys(cur).find(k => cur[k] && bqNorm(cur[k].name) === bqNorm(name));
+          if (dup) { reason = 'dup'; return; }
+          cur[key] = entry;
+          return cur;
+        });
+        if (!res.committed) {
+          showToast(reason === 'dup' ? `⚠️【${name}】已經報名過了。` : '⚠️ 這個位子剛被別人報名了，請換一個位子。', 3500, false);
+          return;
+        }
+        bqHide('bqJoinModal');
+        bqWriteLog({ action: 'join', name: name, table: t.name, seat: si + 1, type: type });
+        showToast(`✅【${name}】已報名 ${t.name}第${si + 1}位`, 3000, false);
+      } catch (err) { bqFail(err); }
+    }
+
+    // ---------- 取消 ----------
+    async function bqCancel(tid, si, expectName) {
+      const key = bqKey(tid, si);
+      const t = bqFindTable(tid);
+      const admin = bqAdmin();
+      let reason = '';
+      showToast('⏳ 取消中...', 0, true);
+      try {
+        const res = await rtdb.ref('banquet/seats/' + key).transaction(cur => {
+          reason = '';
+          if (!cur || cur.name !== expectName) { reason = 'changed'; return; }
+          if (!admin && cur.paid) { reason = 'paid'; return; }
+          return null;
+        });
+        if (!res.committed) {
+          showToast(reason === 'paid' ? '💰 已繳費，如需取消請洽幹部。' : '⚠️ 這個位子剛有變動，請重新確認。', 3500, false);
+          return;
+        }
+        bqHide('bqEntryModal');
+        bqWriteLog({ action: 'cancel', name: expectName, table: t ? t.name : tid, seat: si + 1 });
+        showToast(`✅ 已取消【${expectName}】的尾牙報名`, 3000, false);
+      } catch (err) { bqFail(err); }
+    }
+
+    // ---------- 幹部：單筆編輯 ----------
+    function bqOpenEntry() {
+      const { tid, si } = bqCur;
+      const t = bqFindTable(tid);
+      const e = bqSeats[bqKey(tid, si)];
+      if (!t || !e) return;
+      document.getElementById('bqEntryTitle').innerText = `${t.name}・第${si + 1}位`;
+      document.getElementById('bqEntryName').value = e.name || '';
+      document.getElementById('bqEntryNote').value = e.note || '';
+      document.getElementById('bqEntryType').value = e.type || 'family';
+      document.getElementById('bqEntryPaid').checked = !!e.paid;
+      const opts = ['<option value="">（不移動）</option>'];
+      bqTables().forEach(tt => {
+        for (let k = 0; k < tt.seats; k++) {
+          if (!bqSeats[bqKey(tt.id, k)]) opts.push(`<option value="${escapeHtml(tt.id)}|${k}">${escapeHtml(tt.name)} 第${k + 1}位${tt.reserved ? '（保留桌）' : ''}</option>`);
+        }
+      });
+      document.getElementById('bqEntryMove').innerHTML = opts.join('');
+      let info = `報名：${e.time || ''} 由 ${e.by || ''}`;
+      if (e.paid && e.paidBy) info += `<br>💰 繳費登記：${e.paidTime || ''} 由 ${e.paidBy}`;
+      document.getElementById('bqEntryInfo').innerHTML = escapeHtml(info).replace(/&lt;br&gt;/g, '<br>');
+      bqShow('bqEntryModal');
+    }
+    async function bqEntrySave() {
+      if (!bqAdmin()) return;
+      const { tid, si } = bqCur;
+      const fromKey = bqKey(tid, si);
+      const old = bqSeats[fromKey];
+      if (!old) { bqHide('bqEntryModal'); return; }
+      const name = document.getElementById('bqEntryName').value.trim().replace(/\s+/g, ' ');
+      const note = document.getElementById('bqEntryNote').value.trim();
+      const type = document.getElementById('bqEntryType').value;
+      const paid = document.getElementById('bqEntryPaid').checked;
+      const mv = document.getElementById('bqEntryMove').value;
+      if (!name) { showToast('名字不能空白。', 2500, false); return; }
+      if (/[.#$\[\]\/]/.test(name)) { showToast('名字不能包含 . # $ [ ] / 等符號。', 3000, false); return; }
+      let toKey = fromKey, toT = bqFindTable(tid), toSi = si;
+      if (mv) { const p = mv.split('|'); toT = bqFindTable(p[0]); toSi = parseInt(p[1], 10); toKey = bqKey(p[0], toSi); }
+      if (!toT) return;
+      const fromT = bqFindTable(tid);
+      let reason = '';
+      showToast('⏳ 儲存中...', 0, true);
+      try {
+        const res = await rtdb.ref('banquet/seats').transaction(cur => {
+          cur = cur || {};
+          reason = '';
+          const c = cur[fromKey];
+          if (!c || c.name !== old.name) { reason = 'changed'; return; }
+          if (toKey !== fromKey && cur[toKey]) { reason = 'taken'; return; }
+          if (bqNorm(name) !== bqNorm(c.name) && Object.keys(cur).some(k => k !== fromKey && cur[k] && bqNorm(cur[k].name) === bqNorm(name))) { reason = 'dup'; return; }
+          const upd = Object.assign({}, c, { name: name, note: note, type: type });
+          if (paid !== !!c.paid) {
+            upd.paid = paid;
+            upd.paidBy = paid ? bqOperator() : '';
+            upd.paidTime = paid ? bqNowText() : '';
+          }
+          if (toKey !== fromKey) delete cur[fromKey];
+          cur[toKey] = upd;
+          return cur;
+        });
+        if (!res.committed) {
+          showToast(reason === 'dup' ? `⚠️【${name}】已經報名過了。` : reason === 'taken' ? '⚠️ 目標位子剛被報名了。' : '⚠️ 這筆資料剛有變動，請重新打開。', 3500, false);
+          return;
+        }
+        bqHide('bqEntryModal');
+        const typeTx = { member: '隊員', family: '家屬／來賓', pending: '待確認' };
+        if (name !== old.name || note !== (old.note || '')) bqWriteLog({ action: 'edit', name: name, from: old.name, note: note, table: toT.name, seat: toSi + 1 });
+        if (type !== (old.type || 'family')) bqWriteLog({ action: 'type', name: name, detail: typeTx[type] || type });
+        if (paid !== !!old.paid) bqWriteLog({ action: paid ? 'paid' : 'unpaid', name: name });
+        if (toKey !== fromKey) bqWriteLog({ action: 'move', name: name, table: toT.name, seat: toSi + 1, fromTable: fromT ? fromT.name : tid, fromSeat: si + 1 });
+        showToast('✅ 已儲存', 2000, false);
+      } catch (err) { bqFail(err); }
+    }
+    function bqEntryCancel() {
+      if (!bqAdmin()) return;
+      const { tid, si } = bqCur;
+      const e = bqSeats[bqKey(tid, si)];
+      if (!e) return;
+      customConfirm(`確定取消【${e.name}】的尾牙報名？${e.paid ? '（此人已繳費）' : ''}`, ok => { if (ok) bqCancel(tid, si, e.name); });
+    }
+
+    // ---------- 異動紀錄 (幹部) ----------
+    function bqToggleLog() {
+      bqLogOpen = !bqLogOpen;
+      document.getElementById('bqLogBody').style.display = bqLogOpen ? 'block' : 'none';
+      document.getElementById('bqLogIcon').innerText = bqLogOpen ? '▼ 收合' : '▶ 展開';
+    }
+    function bqLogText(l) {
+      const where = l.table ? `（${l.table}第${l.seat}位）` : '';
+      switch (l.action) {
+        case 'join': return `報名【${l.name}】${where}${l.type === 'pending' ? ' ⚠️自稱隊員' : l.type === 'family' ? ' 家屬／來賓' : ''}`;
+        case 'cancel': return `取消【${l.name}】${where}`;
+        case 'move': return `移動【${l.name}】${l.fromTable}第${l.fromSeat}位 → ${l.table}第${l.seat}位`;
+        case 'edit': return `修改【${l.from}】→【${l.name}】${l.note ? ' 備註：' + l.note : ''}`;
+        case 'type': return `【${l.name}】身份改為 ${l.detail}`;
+        case 'paid': return `💰【${l.name}】勾選已繳費`;
+        case 'unpaid': return `【${l.name}】取消已繳費`;
+        case 'settings': return `⚙️ 修改尾牙設定`;
+        case 'clear': return `🧹 清空尾牙名單（${l.detail || ''}）`;
+        default: return l.action || '';
+      }
+    }
+    function bqRenderLog() {
+      const list = Object.values(bqLog || {}).filter(Boolean).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+      document.getElementById('bqLogTitle').innerText = `📋 尾牙異動紀錄（${list.length}）`;
+      document.getElementById('bqLogBody').innerHTML = list.length
+        ? list.slice(0, 300).map(l => `<div>${escapeHtml(l.time || '')}　<b>${escapeHtml(l.op || '')}</b>　${escapeHtml(bqLogText(l))}</div>`).join('')
+        : '<div style="color:#94a3b8;">尚無紀錄</div>';
+    }
+
+    // ---------- 幹部：複製名單 / 清空 ----------
+    function bqBuildListText() {
+      const s = bqSettings || {};
+      const admin = bqAdmin();
+      const lines = [];
+      let total = 0, nMem = 0, nFam = 0, nPend = 0, due = 0, got = 0;
+      const body = [];
+      bqTables().forEach(t => {
+        const names = [];
+        for (let k = 0; k < t.seats; k++) {
+          const e = bqSeats[bqKey(t.id, k)];
+          if (!e || !e.name) continue;
+          total++;
+          if (e.type === 'member') nMem++; else if (e.type === 'pending') nPend++; else nFam++;
+          due += bqFee(e); if (e.paid) got += bqFee(e);
+          let tag = e.type === 'pending' ? '(待確認)' : e.type !== 'member' ? '(家屬)' : '';
+          if (e.note) tag += `(${e.note})`;
+          if (admin) tag += e.paid ? '💰' : '';
+          names.push(e.name + tag);
+        }
+        body.push(`${t.name}${t.reserved ? '🔒' : ''}（${names.length}/${t.seats}）：${names.join('、')}`);
+      });
+      lines.push(`🍻 ${s.title || '尾牙報名'}（共 ${total} 人）`);
+      if (s.deadline) lines.push(`報名截止：${bqDeadlineLabel(Number(s.deadline))}`);
+      lines.push('');
+      lines.push(...body);
+      if (admin) {
+        lines.push('');
+        lines.push(`隊員 ${nMem} 人、家屬／來賓 ${nFam} 人、待確認 ${nPend} 人`);
+        lines.push(`應收 ${due} 元、已收 ${got} 元、未收 ${due - got} 元（💰＝已繳費）`);
+      }
+      return lines.join('\n');
+    }
+    function bqCopyList() {
+      const text = bqBuildListText();
+      const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.top = '-1000px';
+        document.body.appendChild(ta); ta.focus(); ta.select();
+        let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        showToast(ok ? '📋 名單已複製，可直接貼到 LINE。' : '❌ 這支手機無法自動複製。', 3000, false);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('📋 名單已複製，可直接貼到 LINE。', 3000, false)).catch(fallback);
+      } else fallback();
+    }
+    function bqClearAll() {
+      if (!bqAdmin()) return;
+      const n = Object.values(bqSeats || {}).filter(e => e && e.name).length;
+      customConfirm(`確定要清空全部尾牙名單（${n} 人）？`, ok => {
+        if (!ok) return;
+        customConfirm('⚠️ 再確認一次：清空後無法復原（設定與桌位會保留），確定清空？', async ok2 => {
+          if (!ok2) return;
+          try {
+            await rtdb.ref('banquet/seats').set(null);
+            await rtdb.ref('banquet/log').set(null);
+            bqWriteLog({ action: 'clear', detail: n + ' 人' });
+            showToast('🧹 已清空尾牙名單。', 3000, false);
+          } catch (err) { bqFail(err); }
+        });
+      });
+    }
+
+    // ---------- 幹部：尾牙設定 ----------
+    function bqSeatsUsedIn(tid) {
+      let maxIdx = -1;
+      Object.keys(bqSeats || {}).forEach(k => {
+        const m = k.match(/^(.+)_s(\d+)$/);
+        if (m && m[1] === tid && bqSeats[k] && bqSeats[k].name) maxIdx = Math.max(maxIdx, parseInt(m[2], 10));
+      });
+      return maxIdx + 1; // 需保留的最少人數
+    }
+    function bqOpenSettings() {
+      if (!bqAdmin()) return;
+      const s = bqSettings || bqDefaultSettings();
+      document.getElementById('bqSetShow').checked = !!s.show;
+      document.getElementById('bqSetTitle').value = s.title || '尾牙報名';
+      if (s.deadline) {
+        let t = bqTw(Number(s.deadline)), tm = bqPad(t.hh) + ':' + bqPad(t.mi);
+        if (t.hh === 0 && t.mi === 0) { t = bqTw(Number(s.deadline) - 60000); tm = '24:00'; }
+        document.getElementById('bqSetDate').value = `${t.y}-${bqPad(t.m)}-${bqPad(t.d)}`;
+        document.getElementById('bqSetTime').value = tm;
+      } else {
+        document.getElementById('bqSetDate').value = '';
+        document.getElementById('bqSetTime').value = '24:00';
+      }
+      document.getElementById('bqSetFeeM').value = Number(s.feeMember || 0);
+      document.getElementById('bqSetFeeF').value = Number(s.feeFamily || 0);
+      bqDraftTables = (bqSettings ? bqTables() : bqGenTables(BQ_DEFAULT_GEN)).map(t => Object.assign({}, t));
+      // 快速產生：預設帶入目前桌位的組成
+      const gen = [];
+      bqDraftTables.forEach(t => { const last = gen[gen.length - 1]; if (last && last[0] === t.seats) last[1]++; else gen.push([t.seats, 1]); });
+      while (gen.length < 3) gen.push(['', '']);
+      document.getElementById('bqSetGen').innerHTML = gen.map(g => `<div class="bq-gen">每桌 <input type="number" min="1" max="${BQ_MAX_SEATS}" class="bq-gen-s" value="${g[0]}"> 人 × <input type="number" min="0" max="99" class="bq-gen-c" value="${g[1]}"> 桌</div>`).join('');
+      bqRenderDraftTables();
+      bqShow('bqSettingsModal');
+    }
+    function bqReadDraftInputs() {
+      document.querySelectorAll('#bqSetTables .bq-trow').forEach((row, i) => {
+        if (!bqDraftTables[i]) return;
+        bqDraftTables[i].name = row.querySelector('.bq-tn').value.trim();
+        bqDraftTables[i].seats = parseInt(row.querySelector('.bq-ts').value, 10) || 0;
+        bqDraftTables[i].reserved = row.querySelector('.bq-tres').checked;
+      });
+    }
+    function bqRenderDraftTables() {
+      document.getElementById('bqSetTables').innerHTML = bqDraftTables.map((t, i) => {
+        const used = bqSeatsUsedIn(t.id);
+        return `<div class="bq-trow"><input type="text" class="bq-tn" maxlength="10" value="${escapeHtml(t.name)}">` +
+          `<input type="number" class="bq-ts" min="${Math.max(1, used)}" max="${BQ_MAX_SEATS}" value="${t.seats}">人` +
+          `<label class="bq-rs"><input type="checkbox" class="bq-tres" ${t.reserved ? 'checked' : ''}>保留</label>` +
+          `<button type="button" onclick="bqSetDelTable(${i})" ${used ? 'disabled title="已有人報名"' : ''}>🗑</button></div>`;
+      }).join('');
+    }
+    function bqSetAddTable() {
+      bqReadDraftInputs();
+      let maxN = 0;
+      bqDraftTables.forEach(t => { const m = String(t.id).match(/^t(\d+)$/); if (m) maxN = Math.max(maxN, parseInt(m[1], 10)); });
+      bqTables().forEach(t => { const m = String(t.id).match(/^t(\d+)$/); if (m) maxN = Math.max(maxN, parseInt(m[1], 10)); });
+      const id = 't' + (maxN + 1);
+      bqDraftTables.push({ id: id, name: '第' + (bqDraftTables.length + 1) + '桌', seats: 6, reserved: false });
+      bqRenderDraftTables();
+    }
+    function bqSetDelTable(i) {
+      bqReadDraftInputs();
+      const t = bqDraftTables[i];
+      if (!t || bqSeatsUsedIn(t.id)) return;
+      bqDraftTables.splice(i, 1);
+      bqRenderDraftTables();
+    }
+    function bqSetGenerate() {
+      const n = Object.values(bqSeats || {}).filter(e => e && e.name).length;
+      if (n) { showToast(`⚠️ 目前已有 ${n} 人報名，不能重新產生桌位（可在上面個別修改）。`, 4000, false); return; }
+      const sArr = document.querySelectorAll('#bqSetGen .bq-gen-s');
+      const cArr = document.querySelectorAll('#bqSetGen .bq-gen-c');
+      const gen = [];
+      for (let i = 0; i < sArr.length; i++) {
+        const s = parseInt(sArr[i].value, 10), c = parseInt(cArr[i].value, 10);
+        if (!s && !c) continue;
+        if (!(s >= 1 && s <= BQ_MAX_SEATS) || !(c >= 0 && c <= 99)) { showToast(`每桌人數須為 1～${BQ_MAX_SEATS}，桌數須為 0～99。`, 3000, false); return; }
+        if (c) gen.push([s, c]);
+      }
+      if (!gen.length) { showToast('請至少填一組桌數。', 2500, false); return; }
+      bqDraftTables = bqGenTables(gen);
+      bqRenderDraftTables();
+      showToast(`已產生 ${bqDraftTables.length} 桌，按「💾 儲存設定」才會生效。`, 3000, false);
+    }
+    async function bqSaveSettings() {
+      if (!bqAdmin()) return;
+      bqReadDraftInputs();
+      const title = document.getElementById('bqSetTitle').value.trim() || '尾牙報名';
+      const dateV = document.getElementById('bqSetDate').value;
+      const timeV = (document.getElementById('bqSetTime').value || '24:00').trim();
+      let deadline = 0;
+      if (dateV) {
+        const m = timeV.match(/^(\d{1,2}):(\d{2})$/);
+        if (!m || parseInt(m[1], 10) > 24 || parseInt(m[2], 10) > 59 || (parseInt(m[1], 10) === 24 && m[2] !== '00')) { showToast('截止時間格式請填 時:分，例如 24:00 或 18:30。', 3000, false); return; }
+        const base = Date.parse(dateV + 'T00:00:00+08:00');
+        if (isNaN(base)) { showToast('截止日期不正確。', 2500, false); return; }
+        deadline = base + (parseInt(m[1], 10) * 60 + parseInt(m[2], 10)) * 60000;
+      }
+      const feeM = Math.max(0, parseInt(document.getElementById('bqSetFeeM').value, 10) || 0);
+      const feeF = Math.max(0, parseInt(document.getElementById('bqSetFeeF').value, 10) || 0);
+      if (!bqDraftTables.length) { showToast('請至少設定一桌。', 2500, false); return; }
+      const names = {};
+      for (const t of bqDraftTables) {
+        if (!t.name) { showToast('桌名不能空白。', 2500, false); return; }
+        if (/[.#$\[\]\/]/.test(t.name)) { showToast('桌名不能包含 . # $ [ ] / 等符號。', 3000, false); return; }
+        if (names[t.name]) { showToast(`桌名「${t.name}」重複了。`, 2500, false); return; }
+        names[t.name] = true;
+        const used = bqSeatsUsedIn(t.id);
+        if (!(t.seats >= 1 && t.seats <= BQ_MAX_SEATS)) { showToast(`「${t.name}」人數須為 1～${BQ_MAX_SEATS}。`, 3000, false); return; }
+        if (t.seats < used) { showToast(`「${t.name}」已有人坐到第 ${used} 位，人數不能少於 ${used}。`, 3500, false); return; }
+      }
+      // 已有人報名的桌子不可被刪除 (保險：重新檢查)
+      const keepIds = {}; bqDraftTables.forEach(t => keepIds[t.id] = true);
+      const orphan = bqTables().find(t => !keepIds[t.id] && bqSeatsUsedIn(t.id));
+      if (orphan) { showToast(`「${orphan.name}」已有人報名，不能刪除。`, 3000, false); return; }
+      const newS = { show: document.getElementById('bqSetShow').checked, title: title, deadline: deadline, feeMember: feeM, feeFamily: feeF,
+        tables: bqDraftTables.map(t => ({ id: t.id, name: t.name, seats: t.seats, reserved: !!t.reserved })) };
+      try {
+        await rtdb.ref('banquet/settings').set(newS);
+        bqWriteLog({ action: 'settings' });
+        bqHide('bqSettingsModal');
+        showToast('✅ 尾牙設定已儲存', 2500, false);
+      } catch (err) { bqFail(err); }
+    }
+
+    bqStart();
   </script>
 </body>
 </html>

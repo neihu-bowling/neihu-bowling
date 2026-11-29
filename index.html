@@ -7279,7 +7279,6 @@
     #bqOverlay td { border:1px solid #cbd5e1; height:46px; text-align:center; font-size:12px; padding:1px; word-break:break-all; line-height:1.15; cursor:pointer; }
     #bqOverlay td.bq-t { background:#fde9c8; font-weight:900; width:17%; cursor:default; }
     #bqOverlay td.bq-tr .bq-nm { color:#5b3f8a; }
-    #bqOverlay td.bq-t small.bq-cnt { color:#92400e; font-weight:bold; }
     #bqOverlay td.bq-t.bq-tr { background:#d6cbea; color:#5b3f8a; }
     #bqOverlay td.bq-e { color:#15803d; font-size:16px; }
     #bqOverlay td.bq-drag { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
@@ -7606,9 +7605,7 @@
           const t = tables[k];
           if (t.reserved) resCount++;
           const rows = Math.ceil(t.seats / BQ_COLS);
-          let used = 0;
-          for (let si = 0; si < t.seats; si++) { const x = bqSeats[bqKey(t.id, si)]; if (x && x.name) used++; }
-          html += `<table data-tid="${escapeHtml(t.id)}"><tr><td class="bq-t${t.reserved ? ' bq-tr' : ''}${admin ? ' bq-drag' : ''}" rowspan="${rows}"><span class="bq-nm">${escapeHtml(t.name)}</span>${t.reserved ? '<small>🔒保留</small>' : ''}<small class="bq-cnt">${used}/${t.seats}</small></td>`;
+          html += `<table data-tid="${escapeHtml(t.id)}"><tr><td class="bq-t${t.reserved ? ' bq-tr' : ''}${admin ? ' bq-drag' : ''}" rowspan="${rows}"><span class="bq-nm">${escapeHtml(t.name)}</span>${t.reserved ? '<small>🔒保留</small>' : ''}</td>`;
           for (let si = 0; si < rows * BQ_COLS; si++) {
             if (si > 0 && si % BQ_COLS === 0) html += '</tr><tr>';
             if (si >= t.seats) { html += '<td class="bq-n"></td>'; continue; }

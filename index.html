@@ -7339,7 +7339,7 @@
         <button type="button" onclick="bqCopyList()">📋 複製名單</button>
         <button type="button" onclick="bqClearAll()" style="color:#b91c1c; border-color:#fca5a5;">🧹 清空名單</button>
       </div>
-      <div class="bq-sum"><span>已報名<b id="bqSumCount">0</b></span><span>剩餘座位<b id="bqSumLeft">0</b></span><span>保留桌<b id="bqSumRes">0</b></span></div>
+      <div class="bq-sum"><span>已報名<b id="bqSumCount">0</b></span><span id="bqSumLeftBox">剩餘座位<b id="bqSumLeft">0</b></span><span>保留桌<b id="bqSumRes">0</b></span></div>
       <div id="bqStats" class="bq-stats" style="display:none;"></div>
       <!-- 📋 尾牙異動明細 (幹部專屬，預設收合；格式比照「席位全程異動明細」) -->
       <div id="bqLogBox" class="bq-log" style="display:none;">
@@ -7402,6 +7402,7 @@
     <div class="bq-box">
       <h4>⚙️ 尾牙設定</h4>
       <label class="bq-chk"><input type="checkbox" id="bqSetShow"> 顯示「🍻 尾牙報名」按鈕給隊友</label>
+      <label class="bq-chk"><input type="checkbox" id="bqSetShowLeft"> 隊友畫面顯示剩餘座位數（幹部一律顯示）</label>
       <label>活動名稱</label>
       <input type="text" id="bqSetTitle" maxlength="30">
       <label>活動時間</label>
@@ -7660,6 +7661,7 @@
       bqFitNames();
       document.getElementById('bqSumCount').innerText = count;
       document.getElementById('bqSumLeft').innerText = left;
+      document.getElementById('bqSumLeftBox').style.display = (admin || (bqSettings && bqSettings.showLeft)) ? '' : 'none';
       document.getElementById('bqSumRes').innerText = resCount;
       const st = document.getElementById('bqStats');
       if (admin) {
@@ -8218,6 +8220,7 @@
       if (!bqAdmin()) return;
       const s = bqSettings || bqDefaultSettings();
       document.getElementById('bqSetShow').checked = !!s.show;
+      document.getElementById('bqSetShowLeft').checked = !!s.showLeft;
       document.getElementById('bqSetTitle').value = s.title || '尾牙報名';
       document.getElementById('bqSetEventTime').value = s.eventTime || '';
       document.getElementById('bqSetRestName').value = s.restName || '';
@@ -8326,7 +8329,7 @@
       const keepIds = {}; bqDraftTables.forEach(t => keepIds[t.id] = true);
       const orphan = bqTables().find(t => !keepIds[t.id] && bqSeatsUsedIn(t.id));
       if (orphan) { showToast(`「${orphan.name}」已有人報名，不能刪除。`, 3000, false); return; }
-      const newS = { show: document.getElementById('bqSetShow').checked, title: title, deadline: deadline, feeMember: feeM, feeFamily: feeF, feeGuest: feeG,
+      const newS = { show: document.getElementById('bqSetShow').checked, showLeft: document.getElementById('bqSetShowLeft').checked, title: title, deadline: deadline, feeMember: feeM, feeFamily: feeF, feeGuest: feeG,
         minOpen: Math.max(0, Math.min(12, parseInt(document.getElementById('bqSetMinOpen').value, 10) || 0)),
         eventTime: document.getElementById('bqSetEventTime').value.trim(),
         restName: document.getElementById('bqSetRestName').value.trim(),

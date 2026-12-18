@@ -3364,6 +3364,29 @@
     window.addEventListener('resize', () => { try { fitLaneTableText(); } catch (e) {} });
     try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitLaneTableText()); } catch (e) {}
 
+    // ★ 2026-12-18 每道人數上限 = 人數水位：該道已入座 (含 🔒保留席) 人數達水位時，其餘空位一般隊友一律看到「🔒 未開放」；
+    //   未達水位時，只開放最前面幾個空位，補到水位人數為止。回傳該道「水位以內但因額滿而鎖住」之席位 (1-based Set)
+    //   ignoreName：此人若已坐在該道，在道內換位不會增加人數，故不計入 (讓他仍可在自己這道換位)
+    function getLaneCapLockedSlots(players, allowedSlots, ignoreName) {
+      const locked = new Set();
+      const empties = [];
+      let occupied = 0;
+      for (let i = 0; i < 8; i++) {
+        const p = (players && players[i] && players[i].name) ? players[i] : null;
+        const n = p ? String(p.name).trim() : '';
+        if (ignoreName && n === ignoreName) continue;
+        if (!n || n === '[開放入座]' || n === '[開放選位]') empties.push(i + 1);
+        else occupied++;
+      }
+      let remaining = Math.max(0, allowedSlots - occupied);
+      empties.forEach(slot => {
+        if (slot > allowedSlots) return; // 超出水位，原本就顯示未開放
+        if (remaining > 0) { remaining--; return; }
+        locked.add(slot);
+      });
+      return locked;
+    }
+
     // ★ 2026-10-18 預排結束時段 (一般隊友)：只顯示「剩餘可選位最多」之球道各最前面一個可選位，其餘空位顯示 🔒 未開放
     //   (幹部模式不受影響；判定條件與球道表「＋ 可選位」完全一致；回傳 null 表示不套用此規則)
     function getPreLockVisibleOpenSlots(dayData, cfg, allowedSlots, currentStaffLanes, currentOpenLanes, forAdminView = false) {
@@ -3378,9 +3401,11 @@
         if (!isLaneOpen(laneKey, currentOpenLanes)) return;
         const isStaff = isLaneStaff(laneKey, currentStaffLanes);
         const players = laneMap[laneKey] || [];
+        const capLocked = getLaneCapLockedSlots(players, allowedSlots);
         const openSlots = [];
         for (let slotIndex = 1; slotIndex <= 8; slotIndex++) {
           if (slotIndex > allowedSlots) break;
+          if (capLocked.has(slotIndex)) continue; // ★ 2026-12-18 該道人數已達水位
           const p = (players && players[slotIndex - 1] && players[slotIndex - 1].name) ? players[slotIndex - 1] : null;
           const isOpenPH = (p && (p.name === '[開放入座]' || p.name === '[開放選位]'));
           const isResPH = (p && (p.name === '[保留席]' || p.name === '[未開放]'));
@@ -3425,6 +3450,9 @@
         // ★ 專用道醒目黃色樣式與金黃標頭：僅在管理者模式 (isAdmin) 下啟用！一般隊友模式維持週一/週四原配色
         const staffTableClass = (isStaff && isAdmin) ? 'lane-table-staff' : '';
         const currentHeaderClass = (isStaff && isAdmin) ? 'lane-box-header-staff' : defaultHeaderClass;
+
+        // ★ 2026-12-18 每道人數上限 (一般隊友：自己已坐在這道時，道內換位不受限；幹部淺灰顯示比照一般隊友)
+        const capLockedSlots = getLaneCapLockedSlots(players, allowedSlots, isAdmin ? '' : currentUserName);
 
         // 計算該道已有人數
         let filledCount = 0;
@@ -3541,7 +3569,7 @@
               html += `<td class="slot-locked" style="width:66%;">${closedLabel}</td>`;
             } else if (deadPassed && !isAdmin) {
               html += `<td class="slot-locked" style="width:66%;">⏰ 報名已截止</td>`;
-            } else if (slotIndex > allowedSlots && !isAdmin) {
+            } else if ((slotIndex > allowedSlots || capLockedSlots.has(slotIndex)) && !isAdmin) {
               // ★ 嚴格全場人數水位把關：超出當前人數水位，一般隊友一律顯示「🔒 未開放」
               html += `<td class="slot-locked" style="width:66%;">🔒 未開放</td>`;
             } else if (isSlotReservedPlaceholder) {
@@ -3569,7 +3597,7 @@
               } else {
                 html += `<td class="slot-locked" style="width:66%;">🔒 未開放</td>`;
               }
-            } else if (isAdmin && !deadPassed && (slotIndex > allowedSlots || (adminPreLockVisible && !adminPreLockVisible.has(laneKey + '#' + slotIndex)))) {
+            } else if (isAdmin && !deadPassed && (slotIndex > allowedSlots || capLockedSlots.has(slotIndex) || (adminPreLockVisible && !adminPreLockVisible.has(laneKey + '#' + slotIndex)))) {
               // ★ 2026-10-26 管理模式：一般隊友看到「🔒 未開放」之空位，幹部看到淺灰「🔒 未開放」，仍可點選代辦或移入
               const hiddenCellStyle = slotChanged ? 'background:#fef3c7 !important; border:2px solid #f59e0b;' : '';
               html += `
@@ -3691,6 +3719,13 @@
     // 該道水位內第一個一般隊友可選的空位 (回傳 0-based，沒有則 -1)
     function wlFirstFreeSlot(laneObj, allowed) {
       const pl = normalize8Players(laneObj ? laneObj.players : null);
+      // ★ 2026-12-18 每道人數上限：該道已入座 (含保留席) 人數達水位時不再補入
+      let occupied = 0;
+      for (let i = 0; i < 8; i++) {
+        const n = (pl[i] && pl[i].name) ? String(pl[i].name).trim() : '';
+        if (n && WL_EMPTY_NAMES.indexOf(n) === -1) occupied++;
+      }
+      if (occupied >= allowed) return -1;
       for (let i = 0; i < Math.min(8, allowed); i++) {
         const n = (pl[i] && pl[i].name) ? String(pl[i].name).trim() : '';
         if (!n || WL_EMPTY_NAMES.indexOf(n) !== -1) return i;
@@ -4216,6 +4251,13 @@
       if (slotIndex > currentAllowedSlots && !isAdmin) {
         return showToast(`🔒 本賽事目前人數水位僅開放至第 ${currentAllowedSlots} 位！滿額後系統將自動解鎖下一位。`, 3000, false);
       }
+      if (!isAdmin) {
+        // ★ 2026-12-18 該道人數已達水位 (每道最多 currentAllowedSlots 人)
+        const capLaneObj = getAdminPickDayList().find(l => l && l.lane === laneKey);
+        if (getLaneCapLockedSlots(capLaneObj ? capLaneObj.players : null, currentAllowedSlots, currentUserName).has(slotIndex)) {
+          return showToast(`🔒 本道已滿 ${currentAllowedSlots} 人 (目前水位每道 ${currentAllowedSlots} 人)，請選其他球道！`, 3000, false);
+        }
+      }
 
       selectedLane = laneKey;
       selectedSlotIndex = slotIndex;
@@ -4567,6 +4609,8 @@
       const isMon = currentDay === '週一';
       if (isDeadlinePassed(currentDay, isMon ? cfg.monDate : cfg.thuDate, isMon ? cfg.monDeadline : cfg.thuDeadline)) return false;
       if (slotIndex > currentAllowedSlots) return true;
+      const capLaneObj = getAdminPickDayList().find(l => l && l.lane === laneKey); // ★ 2026-12-18 每道人數上限
+      if (getLaneCapLockedSlots(capLaneObj ? capLaneObj.players : null, currentAllowedSlots).has(slotIndex)) return true;
       const visible = getPreLockVisibleOpenSlots(getAdminPickDayList(), cfg, currentAllowedSlots, getStaffLaneForDay(currentDay, cfg), getAdminPickOpenLanesStr(), true);
       return !!(visible && !visible.has(laneKey + '#' + slotIndex));
     }
@@ -5002,6 +5046,15 @@
       const cfg = rawResponse ? rawResponse.config : {};
       const currentStaffLane = getStaffLaneForDay(currentDay, cfg);
       const targetDayKey = isMonDay ? 'mon' : 'thu';
+
+      // ★ 2026-12-18 每道人數上限：一般隊友 (含代選位) 不可讓該道人數超過水位；被排入者原本就在這道 (道內換位) 不受限
+      if (!isAdmin && name && !String(name).startsWith('[')) {
+        const capLaneObj = getAdminPickDayList().find(l => l && l.lane === lane);
+        if (getLaneCapLockedSlots(capLaneObj ? capLaneObj.players : null, currentAllowedSlots, name).has(slotIndex)) {
+          isActionInProgress = false;
+          return showToast(`🔒 本道已滿 ${currentAllowedSlots} 人 (目前水位每道 ${currentAllowedSlots} 人)，請選其他球道！`, 3000, false);
+        }
+      }
 
       // 檢查該隊友目前是否已在場上某個席位 (移位判斷)
       let oldSeatInfo = null;

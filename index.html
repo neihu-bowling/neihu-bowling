@@ -820,6 +820,8 @@
         <span id="operatorBadge" class="operator-badge">載入中...</span>
       </div>
       <div style="display:flex; align-items:center; gap:4px; margin-left:auto;">
+        <!-- ★ 2026-12-22 🏠 球隊專區按鈕 (開啟 team.html；幹部於球隊專區開關是否給隊友看) -->
+        <button type="button" id="teamBtn" onclick="location.href='team.html'" style="display:none; font-size:11px; font-weight:900; padding:2px 8px; border-radius:4px; cursor:pointer; white-space:nowrap;"></button>
         <!-- ★ 2026-11-29 🍻 尾牙報名按鈕 (幹部於「⚙️ 尾牙設定」開關) -->
         <button type="button" id="banquetBtn" onclick="bqOpen()" style="display:none; font-size:11px; font-weight:900; padding:2px 8px; border-radius:4px; cursor:pointer; white-space:nowrap;"></button>
         <!-- ★ 2026-10-28 登記補位按鈕 (只顯示自己的補位狀態) -->
@@ -8397,6 +8399,53 @@
     }
 
     bqStart();
+  </script>
+  <!-- ★ 2026-12-22 🏠 球隊專區按鈕 (獨立一段，出錯也不影響報名) -->
+  <script>
+    (function () {
+      let show = false, last = '';
+      try { show = localStorage.getItem('team_btn_show') === '1'; } catch (e) {}
+      const btn = document.getElementById('teamBtn');
+      const row = btn && btn.parentNode;           // 登記候補、改PIN 那一行
+      function draw() {
+        if (!row) return;
+        const admin = typeof isAdmin !== 'undefined' && !!isAdmin;
+        const key = admin ? (show ? 'on' : 'off') : (show && typeof currentUserName !== 'undefined' && currentUserName ? 'on' : 'hide');
+        const others = [...row.children].filter(e => e !== btn);
+        const now = [key, window.innerWidth, row.parentNode.clientWidth, ...others.map(e => e.style.display + e.innerText)].join('|');
+        if (now === last) return;
+        last = now;
+        btn.style.display = 'none';
+        if (btn.parentNode !== row) row.insertBefore(btn, row.firstChild);
+        if (key === 'hide') return;
+        const size = () => others.map(e => e.offsetWidth + 'x' + e.offsetHeight).join();
+        const before = size();
+        btn.innerText = '🏠 球隊專區';
+        btn.style.background = key === 'off' ? '#f1f5f9' : '#0f766e';
+        btn.style.color = key === 'off' ? '#64748b' : '#ffffff';
+        btn.style.border = key === 'off' ? '1px dashed #94a3b8' : '1px solid #115e59';
+        btn.style.marginLeft = '';
+        btn.style.display = 'inline-block';
+        // 放不下 (例如候補中字數較多) 就移到下一行，不擠到原有按鈕
+        if (size() !== before || row.scrollWidth > row.clientWidth + 1) {
+          btn.style.marginLeft = 'auto';
+          row.parentNode.insertBefore(btn, row.nextSibling);
+        }
+      }
+      try {
+        if (typeof rtdb !== 'undefined' && rtdb) {
+          Promise.resolve(typeof firebaseSignInPromise !== 'undefined' ? firebaseSignInPromise : null).then(() => {
+            rtdb.ref('attendance/settings/show').on('value', snap => {
+              show = snap.val() === true;
+              try { localStorage.setItem('team_btn_show', show ? '1' : '0'); } catch (e) {}
+              draw();
+            }, err => console.warn('team button listener error:', err));
+          });
+        }
+      } catch (e) { console.warn('team button error:', e); }
+      draw();
+      setInterval(draw, 300);
+    })();
   </script>
 </body>
 </html>

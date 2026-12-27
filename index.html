@@ -1412,6 +1412,15 @@
         <button type="button" onclick="openAddMemberForm()" class="quick-btn" style="background:#1d4ed8; color:#ffffff; border-color:#1e40af; padding:8px 13px; font-size:13.5px; font-weight:900; white-space:nowrap; display:inline-flex; align-items:center; gap:5px; box-shadow:0 1px 2px rgba(0,0,0,0.1);"><span style="filter:drop-shadow(0 0 1px #fff); font-size:15px;">➕</span> 新增隊員</button>
       </div>
 
+      <!-- ★ 2026-12-27 加分算法說明 (平常收合) 與需確認人數 -->
+      <div style="display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px; margin-bottom:10px;">
+        <details id="handicapRuleBox" ontoggle="this.style.flexBasis = this.open ? '100%' : '0px'" style="flex:1 1 0px; min-width:0; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; padding:5px 9px; font-size:13px; line-height:1.6; color:#1e293b;">
+          <summary style="cursor:pointer; font-weight:bold; color:#1e40af;">加分算法（每年 1/1 自動更新）</summary>
+          <div id="handicapRuleText" style="padding:4px 0 2px;"></div>
+        </details>
+        <button type="button" id="handicapCheckBtn" onclick="toggleHandicapCheckFilter()" style="display:none; padding:6px 9px; border:1px solid #f59e0b; background:#fffbeb; color:#b45309; border-radius:6px; font-size:13px; line-height:1.5; font-weight:bold; cursor:pointer; white-space:nowrap;"></button>
+      </div>
+
       <!-- 新增 / 編輯 表單卡片 (規整 2 欄對稱整齊網格，刪除按鈕移至標題列右側) -->
       <div id="memberEditCard" style="display:none; background:#f0fdf4; border:1.5px solid #86efac; border-radius:8px; padding:12px 14px; margin-bottom:10px;">
         <!-- 表單頂部標題列：左側標題、右側刪除與取消按鈕 -->
@@ -1517,6 +1526,17 @@
         <span style="font-size:11.5px; color:#64748b;">提示：點擊任一隊友「✏️」或姓名可修改</span>
         <button type="button" onclick="closeMemberMgmtModal()" class="quick-btn" style="padding:6px 14px; font-size:12px;">關閉</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ★ 2026-12-27 儲存隊員時，加分和算法不同或未填年次的提醒 -->
+  <div id="handicapCheckModal" class="modal-overlay" style="z-index:10004;">
+    <div class="modal-card" style="max-width:360px;">
+      <h3 id="handicapCheckTitle" style="font-size:17px; font-weight:900; margin:0 0 8px; color:#b45309;"></h3>
+      <div id="handicapCheckText" style="font-size:15px; line-height:1.6; color:#1e293b; margin-bottom:14px;"></div>
+      <button type="button" id="handicapCheckFix" class="modal-btn" style="background:#16a34a; color:#fff; font-size:15px;"></button>
+      <button type="button" id="handicapCheckKeep" class="modal-btn" style="background:#fffbeb; color:#b45309; border:1px solid #f59e0b; font-size:15px;"></button>
+      <button type="button" class="modal-btn btn-secondary" onclick="closeHandicapCheck()" style="font-size:15px; margin-bottom:0;">返回修改</button>
     </div>
   </div>
 
@@ -6045,6 +6065,76 @@
       }
     }
 
+    // ★ 2026-12-27 加分算法說明與提醒 (只提醒，不改算法；算法見 calculateHandicap)
+    let handicapCheckOnly = false; // 清單只列出需確認的隊友
+
+    function renderHandicapRuleText() {
+      const el = document.getElementById('handicapRuleText');
+      if (!el) return;
+      const y = new Date().getFullYear() - 1911;
+      const by = y - 61;
+      el.innerHTML = `<b>年齡＝今年民國年 − 出生年次</b>（只看年份，不看生日）<br>`
+        + `<b style="color:#2563eb;">男生</b>：滿 50 歲加 4 分，每多 1 歲再加 4 分<br>`
+        + `<b style="color:#db2777;">女生</b>：和男生相同，再加 40 分（未滿 50 歲也有 40 分）<br>`
+        + `<b>例（${y} 年）</b>：${by} 年次是 61 歲，男生 ${calculateHandicap('男生', by)} 分，女生 ${calculateHandicap('女生', by)} 分<br>`
+        + `每年 1/1 凌晨自動更新。沒填年次，或加分和算法不同的人不會更新，清單上會標示 ⚠️。`;
+    }
+
+    // 回傳 ''(正確)、'noYear'(未填年次)、'diff'(和算法不同)
+    function handicapIssue(gender, birthYearStr, handicap) {
+      const by = parseInt(birthYearStr, 10);
+      if (isNaN(by)) return 'noYear';
+      const hc = Number(handicap || 0);
+      if (hc === calculateHandicap(gender, by)) return '';
+      // 1/1 凌晨自動更新前，還是去年分數的人不算錯
+      const now = new Date();
+      if (now.getMonth() === 0 && now.getDate() === 1 && now.getHours() < 5 && hc === calculateHandicap(gender, by + 1)) return '';
+      return 'diff';
+    }
+
+    function toggleHandicapCheckFilter() {
+      handicapCheckOnly = !handicapCheckOnly;
+      filterMemberListUI();
+    }
+
+    function closeHandicapCheck() {
+      document.getElementById('handicapCheckModal').style.display = 'none';
+    }
+
+    // 儲存前檢查：需要提醒時開啟視窗並回傳 true
+    function askHandicapCheck(name, gender, birthYear, handicap) {
+      const issue = handicapIssue(gender, birthYear, handicap);
+      if (!issue) return false;
+      const fix = document.getElementById('handicapCheckFix');
+      const keep = document.getElementById('handicapCheckKeep');
+      const text = document.getElementById('handicapCheckText');
+      const cur = Number(handicap || 0);
+      keep.style.display = 'block';
+      keep.onclick = () => { closeHandicapCheck(); saveMemberData(true); };
+      if (issue === 'noYear') {
+        document.getElementById('handicapCheckTitle').innerText = '⚠️ 未填年次';
+        text.innerHTML = `<b>${escapeHtml(name)}</b> 沒有填年次，無法計算加分，每年 1/1 也不會自動更新。`;
+        fix.style.display = 'none';
+        keep.innerText = `仍要儲存（加分 ${cur} 分）`;
+      } else {
+        const right = calculateHandicap(gender, birthYear);
+        document.getElementById('handicapCheckTitle').innerText = '⚠️ 加分和算法不同';
+        text.innerHTML = `<b>${escapeHtml(name)}</b>（${escapeHtml(birthYear)} 年次、${escapeHtml(gender)}）依算法是 <b style="color:#15803d;">${right} 分</b>，現在填的是 <b style="color:#dc2626;">${cur} 分</b>。<br>`
+          + (cur === 0 ? '加分填 0 時，系統會自動用算法計算，不能存成 0 分。' : `存成 ${cur} 分後，每年 1/1 不會自動更新。`);
+        fix.style.display = 'block';
+        fix.innerText = `改回 ${right} 分並儲存`;
+        fix.onclick = () => {
+          document.getElementById('editMemberHandicap').value = right;
+          closeHandicapCheck();
+          saveMemberData(true);
+        };
+        if (cur === 0) keep.style.display = 'none';
+        else keep.innerText = `仍要存 ${cur} 分`;
+      }
+      document.getElementById('handicapCheckModal').style.display = 'flex';
+      return true;
+    }
+
     function openMemberMgmtModal() {
       if (!isAdmin) {
         openAdminModal();
@@ -6053,6 +6143,10 @@
       closeMemberEditCard();
       const searchInput = document.getElementById('memberSearchInput');
       if (searchInput) searchInput.value = '';
+      handicapCheckOnly = false;
+      const ruleBox = document.getElementById('handicapRuleBox');
+      if (ruleBox) ruleBox.open = false;
+      renderHandicapRuleText();
 
       // ★ 0 秒極速秒開：若記憶體中隊員名單為空，優先從本地快取秒級載入完整名單
       if ((!rawResponse || !rawResponse.members || rawResponse.members.length === 0)) {
@@ -6102,7 +6196,23 @@
 
       if (totalCountEl) totalCountEl.innerText = `(共 ${members.length} 人)`;
 
+      // ★ 2026-12-27 加分需確認的隊友 (未填年次或和算法不同)
+      const memberHandicapIssue = m => {
+        const by = (m.birthYear !== undefined && m.birthYear !== '') ? m.birthYear : (MEMBER_BIRTH_YEARS[m.name] || '');
+        const g = (m.gender === '女生' || m.gender === 'F') ? '女生' : '男生';
+        if (Number(m.handicap || 0) === 0 && calculateHandicap(g, by) > 0) return ''; // 沒有存加分時，下方會自動用算法顯示
+        return handicapIssue(g, by, m.handicap);
+      };
+      const issueCount = members.filter(m => m && m.name && memberHandicapIssue(m)).length;
+      if (issueCount === 0) handicapCheckOnly = false;
+      const checkBtn = document.getElementById('handicapCheckBtn');
+      if (checkBtn) {
+        checkBtn.style.display = issueCount > 0 ? 'block' : 'none';
+        checkBtn.innerText = handicapCheckOnly ? '顯示全部隊友' : `⚠️ ${issueCount} 人要確認`;
+      }
+
       const filtered = members.filter(m => {
+        if (handicapCheckOnly && !memberHandicapIssue(m)) return false;
         if (!filterText) return true;
         const nameMatch = m.name && m.name.toLowerCase().includes(filterText);
         const codeMatch = m.code && String(m.code).toLowerCase().includes(filterText);
@@ -6150,7 +6260,7 @@
             </div>
             <div>${genderBadge}</div>
             <div>${byDisp}</div>
-            <div>${handicapDisp}</div>
+            <div>${handicapDisp}${memberHandicapIssue(m) ? `<div style="font-size:12px; line-height:1.1;" title="${finalBirthYear ? '加分和算法不同' : '未填年次'}">⚠️</div>` : ''}</div>
             <div>${lineBadge}</div>
             <div>${pinDisp}</div>
             <div>
@@ -6481,7 +6591,7 @@
       });
     }
 
-    async function saveMemberData() {
+    async function saveMemberData(handicapChecked) {
       const btnSave = document.getElementById('btnSaveMember');
       const origName = document.getElementById('editOriginalName').value.trim();
       const code = document.getElementById('editMemberCode').value.trim();
@@ -6511,6 +6621,9 @@
       if (duplicateCodeMember) {
         return showToast(`⚠️ 代號【${formattedCode}】目前已被隊友【${duplicateCodeMember.name}】使用，代號不可重複！`, 4000, false);
       }
+
+      // 3. ★ 2026-12-27 加分和算法不同或未填年次時，先提醒再儲存
+      if (handicapChecked !== true && askHandicapCheck(name, gender, birthYear, handicap)) return;
 
       if (btnSave) {
         btnSave.disabled = true;

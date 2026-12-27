@@ -1195,13 +1195,15 @@
     </div>
   </div>
 
-  <!-- 3. 幹部登入彈窗 (★ 2026-12-27 個人登入：姓名＋自己的密碼；創造者只看管理密碼，姓名不影響) -->
+  <!-- 3. 幹部登入彈窗 (★ 2026-12-27 個人登入：姓名＋自己的密碼；系統管理員只看管理密碼) -->
   <div id="loginModal" class="modal-overlay" style="z-index:10004;">
     <div class="modal-card" style="text-align:center;">
       <h3 id="loginTitle" style="font-size:18px; font-weight:900; margin-bottom:4px;">🔐 幹部登入</h3>
       <p id="loginDesc" style="font-size:14px; line-height:1.6; color:#475569; margin-bottom:12px;"></p>
       <div id="loginStep1">
-        <input type="text" id="adminNameInput" placeholder="姓名" aria-label="姓名" autocomplete="username" style="width:100%; box-sizing:border-box; padding:10px; border-radius:8px; border:1px solid #cbd5e1; text-align:center; font-size:16px; font-weight:bold; margin-bottom:10px;">
+        <!-- LINE 裡：顯示本人姓名，不能改；電腦：從選單選 -->
+        <div id="adminNameLocked" style="display:none; padding:10px; border-radius:8px; background:#f1f5f9; color:#0f172a; font-size:18px; font-weight:900; margin-bottom:10px;"></div>
+        <select id="adminNameSelect" aria-label="姓名" onchange="showLoginError('')" style="width:100%; box-sizing:border-box; padding:10px; border-radius:8px; border:1px solid #cbd5e1; text-align:center; text-align-last:center; background:#fff; color:#0f172a; font-size:16px; font-weight:bold; margin-bottom:10px;"></select>
         <input type="password" id="adminPwdInput" placeholder="密碼" aria-label="密碼" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitAdminLogin()" style="width:100%; box-sizing:border-box; padding:10px; border-radius:8px; border:1px solid #cbd5e1; text-align:center; font-size:16px; font-weight:bold; margin-bottom:10px;">
       </div>
       <div id="loginStep2" style="display:none;">
@@ -1489,7 +1491,7 @@
           <button type="button" id="btnUnbindLine" onclick="unbindMemberLine()" style="display:none; padding:4px 8px; border:1px solid #ef4444; background:#fef2f2; color:#b91c1c; border-radius:4px; font-size:12px; cursor:pointer; font-weight:bold;">🔓 解除綁定</button>
         </div>
 
-        <!-- ★ 2026-12-27 身分 (只有創造者與隊長看得到；按下立即生效，和下方「儲存隊員」無關) -->
+        <!-- ★ 2026-12-27 身分 (只有系統管理員與隊長看得到；按下立即生效，和下方「儲存隊員」無關) -->
         <div id="officerBox" style="display:none; background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; margin-bottom:12px;">
           <div style="display:flex; align-items:center; gap:6px;">
             <span style="font-size:13.5px; font-weight:bold; color:#1e293b; white-space:nowrap;">身分：</span>
@@ -2029,11 +2031,11 @@
     // ★ 2026-12-27 幹部個人登入：密碼一律由後台比對，手機只存後台發的登入鑰匙
     //   鑰匙無法反推密碼；取消身分、重設密碼、改密碼後，舊鑰匙立即失效
     const ADMIN_API_KEY_STORE = 'bowling_admin_key';
-    const ADMIN_ROLE_TEXT = { creator: '創造者', captain: '隊長', officer: '幹部' };
+    const ADMIN_ROLE_TEXT = { creator: '系統管理員', captain: '隊長', officer: '幹部' };
     let loginResolver = null;   // 等待登入完成的動作
     let loginSetup = null;      // 第一次登入、正在設定自己的密碼：{ name, code }
     let adminCheckBusy = false, adminCheckLast = 0, adminCheckTimer = null;
-    let officerList = null;     // 幹部名單 [{ name, role, state }]，登入後向後台取得；只有創造者與隊長能修改
+    let officerList = null;     // 幹部名單 [{ name, role, state }]，登入後向後台取得；只有系統管理員與隊長能修改
     function adminGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
     function adminSet(k, v) {
       try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {}
@@ -5936,9 +5938,39 @@
     }
     function showLoginModal(desc) {
       loginSetup = null;
-      document.getElementById('adminNameInput').value = currentUserName || '';
+      const inLine = isLineIdentity();
+      const locked = document.getElementById('adminNameLocked');
+      locked.innerText = currentUserName || '尚未綁定姓名';
+      locked.style.display = inLine ? 'block' : 'none';
+      document.getElementById('adminNameSelect').style.display = inLine ? 'none' : 'block';
+      if (inLine && !currentUserName && !desc) desc = '這支手機還沒有綁定姓名。幹部請先按「取消」，綁定自己的姓名後再登入。';
       renderLoginModal(desc);
       document.getElementById('loginModal').style.display = 'flex';
+      if (!inLine) loadLoginNames();
+    }
+    // 是否在 LINE 裡 (認得出 LINE 帳號)：姓名以綁定的本人為準；電腦瀏覽器認不出，改用選單
+    function isLineIdentity() {
+      try { if (window.liff && liff.isInClient && liff.isInClient()) return true; } catch (e) {}
+      return !!currentUserLineId;
+    }
+    const LOGIN_ADMIN_VALUE = '*'; // 選單裡的「系統管理員」
+    function renderLoginNames(list, note) {
+      const sel = document.getElementById('adminNameSelect'), keep = sel.value;
+      sel.innerHTML = `<option value="">${note || '請選擇姓名'}</option>`
+        + (list || []).map(o => `<option value="${escapeHtml(o.name)}">${escapeHtml(o.name)}（${ADMIN_ROLE_TEXT[o.role] || '幹部'}）</option>`).join('')
+        + `<option value="${LOGIN_ADMIN_VALUE}">${ADMIN_ROLE_TEXT.creator}</option>`;
+      // 依序預選：剛才已選的、這台電腦上次登入的人、這台電腦的操作者
+      const has = v => !!v && [...sel.options].some(o => o.value === v);
+      sel.value = [keep, adminGet('bowling_admin_last'), currentUserName].find(has) || '';
+    }
+    async function loadLoginNames() {
+      renderLoginNames([], '讀取幹部名單中...');
+      let list = null;
+      try {
+        const res = await officerApi('officerNames', {});
+        if (res.status === 'success') list = res.list;
+      } catch (e) { console.warn('officerNames error:', e); }
+      renderLoginNames(list, list ? '' : '讀取失敗，請取消後再試一次');
     }
     function renderLoginModal(desc) {
       const setup = !!loginSetup;
@@ -5977,7 +6009,9 @@
         action = 'officerSetPwd';
         params = { name: loginSetup.name, pwd: loginSetup.code, newPwd: val('adminNewPwd1') };
       } else {
-        params = { name: val('adminNameInput'), pwd: val('adminPwdInput') }; // 創造者只看密碼，姓名可以留空
+        const picked = document.getElementById('adminNameSelect').value;
+        if (!isLineIdentity() && !picked) return showLoginError('請選擇姓名');
+        params = { name: isLineIdentity() ? currentUserName : (picked === LOGIN_ADMIN_VALUE ? '' : picked), pwd: val('adminPwdInput') }; // 系統管理員只看管理密碼
         if (!params.pwd) return showLoginError('請輸入密碼');
       }
       showLoginError('');
@@ -5997,6 +6031,7 @@
         return;
       }
       saveAdminSession(res);
+      if (!isLineIdentity()) adminSet('bowling_admin_last', res.name || LOGIN_ADMIN_VALUE);
       const resolve = loginResolver;
       loginResolver = null;
       closeAdminModal();
@@ -6005,10 +6040,10 @@
       if (resolve) resolve(res.key);
     }
 
-    // ==================== ★ 2026-12-27 身分管理 (創造者、隊長) ====================
+    // ==================== ★ 2026-12-27 身分管理 (系統管理員、隊長) ====================
     function officerOf(name) { return (officerList || []).find(o => o.name === name) || null; }
     function officerTag(name) {
-      const o = isAdmin ? officerOf(name) : null; // 創造者、隊長、幹部都看得到
+      const o = isAdmin ? officerOf(name) : null; // 系統管理員、隊長、幹部都看得到
       if (!o) return '';
       return `<div style="line-height:18px;"><span style="display:inline-block; padding:0 6px; border-radius:3px; font-size:12px; line-height:17px; font-weight:bold; ${o.role === 'captain' ? 'background:#b45309; color:#fff;' : 'background:#e0e7ff; color:#3730a3;'}">${ADMIN_ROLE_TEXT[o.role]}</span></div>`;
     }

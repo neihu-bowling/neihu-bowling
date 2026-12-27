@@ -254,7 +254,7 @@ const LN24=[...Array(12)].map((_,i)=>`${i*2+1}/${i*2+2}`);
 // 一批修改（移動、對調是兩格一起）：位置上的人和按下去的時候不同，就整批不做
 const qok=(G,B)=>{const A=B.map(o=>rn(o.f)).filter(Boolean),F=G.flat().map(rn);return B.every(o=>{const c=rn(G[o.x][o.q]);return c===rn(o.f)&&(!rn(o.t)||A.includes(rn(o.t))||!F.includes(rn(o.t)))})};
 const qrun=(G,Q)=>{G=G.map(a=>[...a]);const bad=[];for(const B of Q)if(qok(G,B))B.forEach(o=>G[o.x][o.q]=o.t);else if(!B.every(o=>rn(G[o.x][o.q])===rn(o.t)))bad.push(B);return[G,bad]};
-const lpath=k=>`${ROOT}/list/${k}`,nkeep=()=>lput('l:'+NL.k,{raw:NL.raw,q:NL.q});
+const lpath=k=>`${ROOT}/list/${k}`,nkeep=()=>lput('l:'+NL.k,{raw:NL.raw,q:NL.q,src:NL.src});
 const g2se=G=>Object.fromEntries(G.map((a,x)=>[x,a.map(v=>v?pof(rn(v),v.endsWith('|F')).id:0)]).filter(([,a])=>a.some(Boolean)));
 const se2g=()=>{const G=grid0();for(const x in st.se)if(x<12)st.se[x].forEach((id,q)=>{if(id)G[x][q]=P[id-1].nm+'|'+(P[id-1].w?'F':'M')});return G};
 const lview=()=>qrun(NL.raw,NL.q)[0];
@@ -266,14 +266,28 @@ function lgot(raw){const old=NL.got||NL.had?lview():null,first=!NL.got;NL.raw=ra
   for(const n of a)if(!b.includes(n)){const p=pof(n);const h=(st.pq||[]).some(x=>x[0]===p.id&&x[1]>0);st.pq=(st.pq||[]).filter(x=>x[0]!==p.id);if(!h)st.pq.push([p.id,-1,...at(old,n)]);st.kp[p.id]=1}
   for(const n of b)if(!a.includes(n)){const w=at(G,n),p=pof(n,G[w[0]][w[1]].endsWith('|F'));const h=(st.pq||[]).some(x=>x[0]===p.id&&x[1]<0&&x[2]===w[0]&&x[3]===w[1]);st.pq=(st.pq||[]).filter(x=>x[0]!==p.id);if(!h)st.pq.push([p.id,1,...w])}}
  const nse=g2se(G);if(J(nse)!==J(st.se)){st.se=nse;st.n=st.rn=RS().length;pbon();rx=true;draw();rx=false;sync();setTimeout(zchk,0)}}
-const lattach=()=>{if(!NL||!fb)return;ldetach();const r=fb.ref(lpath(NL.k)),me=NL;NL.ref=r;NL.cb=r.on('value',s=>{if(NL!==me)return;const v=s.val();if(v){lgot(rawOf(v));kick(50)}else lseed()},()=>{NL.deny=true;lloc();ystat()})};
+const lattach=()=>{if(!NL||!fb)return;ldetach();const r=fb.ref(lpath(NL.k)),me=NL;NL.ref=r;NL.cb=r.on('value',s=>{if(NL!==me)return;const v=s.val();if(v){lgot(rawOf(v));kick(50);follow()}else lseed()},()=>{NL.deny=true;lloc();ystat()})};
 // 雲端還沒開放寫入時，先用報名名單，修改只存在這台電腦
-const lloc=()=>{if(!NL.had&&RD[DN(NL.k)]){NL.had=true;NL.raw=rawOf(RD[DN(NL.k)]);nkeep();relist()}};
+const lloc=()=>{if(!NL.had&&RD[DN(NL.k)]){NL.had=true;NL.raw=NL.src=rawOf(RD[DN(NL.k)]);nkeep();relist()}};
 const ldetach=()=>{if(NL?.ref){NL.ref.off('value',NL.cb);NL.ref=null}if(NL)NL.got=false};
 const relist=()=>{if(live()&&NL){st.se=g2se(lview());st.n=st.rn=RS().length;pbon();rx=true;draw();rx=false}};
 // 測試版：第一次打開這一場，先複製一份報名名單到測試區
 const lpack=G=>G.map((a,x)=>({lane:LN24[x],players:Object.fromEntries(a.map((v,q)=>[q,v?{name:rn(v),gender:v.endsWith('|F')?'F':'M'}:null]).filter(e=>e[1]))}));
-const lseed=()=>{const d=RD[DN(NL.k)];if(!TEST||!d||!online)return;fb.ref(lpath(NL.k)).set(lpack(rawOf(d))).catch(()=>{NL.deny=true;lloc();ystat()})};
+const lseed=()=>{const d=RD[DN(NL.k)];if(!TEST||!d||!online)return;fb.ref().update({[lpath(NL.k)]:lpack(rawOf(d)),[spath(NL.k)]:lpack(rawOf(d))}).catch(()=>{NL.deny=true;lloc();ystat()})};
+// 測試版：報名系統有人報名、請假、換位，測試名單也跟著變（只讀報名系統）。
+// S 上次看到的報名名單、N 現在的；只套用中間的變動，在記分表試改過的位置不會被蓋掉
+const spath=k=>`${ROOT}/src/${k}`;
+const folG=(G,S,N)=>{G=G.map(a=>[...a]);const m=X=>{const o=new Map();X.forEach((a,x)=>a.forEach((v,q)=>{if(v)o.set(rn(v),[x,q,v])}));return o},A=m(S),B=m(N),out=[];
+ for(const[n,[x,q]]of m(G))if(A.has(n)&&(!B.has(n)||A.get(n)[0]===x&&A.get(n)[1]===q&&(B.get(n)[0]!==x||B.get(n)[1]!==q))){G[x][q]='';if(B.has(n))out.push(n)}
+ for(const[n]of B)if(!A.has(n)&&!m(G).has(n))out.push(n);
+ for(const n of out){let[x,q,v]=B.get(n);if(G[x][q]){x=G.findIndex(a=>a.includes(''));if(x<0)continue;q=G[x].indexOf('')}G[x][q]=v}return G};
+let fob=false;async function follow(){const me=NL,d=me&&RD[DN(me.k)],t=twn();
+ // 比賽當天 10:00 以後，報名系統的名單會換成下一場，不再跟
+ if(!TEST||!d||!online||!me.got||!live()||fob||t.toISOString().slice(0,10)===me.k&&t.getUTCHours()>=10)return;
+ const N=rawOf(d);fob=true;try{
+  if(me.deny){if(J(me.src)!==J(N)){const G=folG(me.raw,me.src||me.raw,N);me.src=N;lgot(G)}}
+  else{const v=(await fb.ref(spath(me.k)).get()).val(),S=v&&rawOf(v);if(!S||J(S)!==J(N)){await fb.ref(lpath(me.k)).transaction(v=>{if(!v)return v;const G=rawOf(v);return lpack(folG(G,S||G,N))});await fb.ref(spath(me.k)).set(lpack(N))}}}catch{}
+ fob=false;if(NL!==me||J(rawOf(RD[DN(me.k)]))!==J(N))follow()}
 async function lflush(){if(!NL||!online||!NL.got||NL.busy||!NL.q.length)return;if(!live()){NL.q=[];nkeep();ystat();return}
  const me=NL,Q=[...NL.q];NL.busy=true;try{const r=await fb.ref(lpath(NL.k)).transaction(v=>{if(!v)return v;return lpack(qrun(rawOf(v),Q)[0])});if(r.committed){me.q=me.q.filter(b=>!Q.includes(b));if(NL===me){NL.busy=false;lgot(rawOf(r.snapshot.val()));nkeep()}}}catch{me.deny=true}me.busy=false;ystat();if(me.q.length&&!me.deny)kick()}
 
@@ -325,7 +339,7 @@ let yun=false;const yro=()=>!!ys().past&&!yun,YRO='這一場已經結束，只�
 const yrset=()=>{const o=yro();document.body.classList.toggle('ro',o);document.querySelectorAll('#b input').forEach(x=>x.readOnly=o||lotted()&&!x.dataset.b);document.querySelectorAll('#bt input').forEach(x=>x.disabled=o);['ev','tm','cfg','z_g'].forEach(i=>$(i).disabled=o||i==='z_g'&&rkon);if($('ar')){$('ar').disabled=o;const t=amount().three;[0,1,2].forEach(i=>$('am'+i).disabled=o||i===2&&!t)}};
 const ylock=()=>{yun=false};
 function ygo(id){if(id===st.sc&&M)return;zsp=false;zspt();ylock();M?.detach();ldetach();M=null;st.sc=id;st.pq=[];yu=null;ytip='';sg=0;const x=ys();
- NL=null;if(!x.past){const o=lget('l:'+x.k);NL={k:x.k,raw:o?.raw||grid0(),q:o?.q||[],had:!!o,got:false}}
+ NL=null;if(!x.past){const o=lget('l:'+x.k);NL={k:x.k,raw:o?.raw||grid0(),q:o?.q||[],src:o?.src,had:!!o,got:false}}
  M=new Doc(`${ROOT}/m/${x.k}`,'m:'+x.k,(a,b)=>{const m=M;if(!m)return;
   if(J(flso(a))===J(flso(b))&&m.shown){ystat();return}m.shown=true;rx=true;const fo=st.pq;lv(b);st.pq=st.rot?[]:fo;draw();rx=false;
   // 別的電腦或手機改了已經有的分數：那一格閃一下
@@ -841,14 +855,14 @@ function conn(){fb=null;try{firebase.initializeApp(FBC);fb=firebase.database();i
 let rdn=false;function reads(){if(rdn)return;rdn=true;
  fb.ref('members').on('value',s=>{const L=mpick(s.val());if(!L.length)return;lput('mb',L);mapply(L);if(ready&&M){pbon();rx=true;draw();rx=false;sync()}go()},()=>{});
  fb.ref('config').on('value',s=>{const v=s.val()||{};OC=Object.fromEntries(['openLanes','monOpenLanes','thuOpenLanes','monPauseDate','thuPauseDate'].filter(k=>v[k]!==undefined).map(k=>[k,v[k]]));lput('cf',OC);if(ready){reys();rx=true;draw();rx=false}go()},()=>{});
- fb.ref('data').on('value',s=>{RD=s.val()||{};if(ready){reys();if(NL&&online&&!NL.raw.flat().some(Boolean)&&!NL.had)lattach();if($('y_d').open)ylist()}},()=>{});
+ fb.ref('data').on('value',s=>{RD=s.val()||{};if(ready){reys();if(NL&&online&&!NL.raw.flat().some(Boolean)&&!NL.had)lattach();follow();if($('y_d').open)ylist()}},()=>{});
  fb.ref(`${ROOT}/idx`).on('value',s=>{IDX=s.val()||{};lput('ix',IDX);if(ready){reys();if($('y_d').open)ylist()}},()=>{})}
 // 測試列：試報到、時間、隔天
-const tsb=()=>{$('ts').hidden=!TEST;if(!TEST)return;const h=tsim===null?'照實際時間':tsim>=600?'當作 10:00':'當作 9:30';$('ts').innerHTML=`<b>測試版</b><span>名單是從報名系統複製來的，在這裡怎麼改都不會影響報名系統。目前：${tday?'當作隔天':h}</span><button data-t="0">照實際時間</button><button data-t="570">當作 9:30</button><button data-t="600">當作 10:00</button><button data-t="ci">全部報到</button><button data-t="nx">當作隔天</button><button data-t="cl">清除這一場，重新複製名單</button>`};
+const tsb=()=>{$('ts').hidden=!TEST;if(!TEST)return;const h=tsim===null?'照實際時間':tsim>=600?'當作 10:00':'當作 9:30';$('ts').innerHTML=`<b>測試版</b><span>名單會跟著報名系統變動，在這裡怎麼改都不會影響報名系統。目前：${tday?'當作隔天':h}</span><button data-t="0">照實際時間</button><button data-t="570">當作 9:30</button><button data-t="600">當作 10:00</button><button data-t="ci">全部報到</button><button data-t="nx">當作隔天</button><button data-t="cl">清除這一場，重新複製名單</button>`};
 $('ts').onclick=async e=>{const t=e.target.dataset.t;if(!t)return;
  if(t==='ci'){if(!live()||!ys().now)return;RS().forEach(p=>st.ci[p.id]=p.ci=true);draw();zchk()}
  else if(t==='nx'){const k=(YS.find(x=>x.now)||ys()).k;sync();tday=dadd(k,1);IDX[k]??=J([today().n,st.n]);reys();const i=ys().id;M.keep();const id=yent(k,{}).id;st.sc=0;const m=M;await m.flush();ygo(id);void i}
- else if(t==='cl'){if(!online){warnMsg('要有網路才能清除。');return}if(!e.target.dataset.ok){e.target.dataset.ok=1;e.target.textContent='確定清除？再按一次';return}const x=ys(),k=x.k;M.detach();ldetach();ldel('m:'+k);ldel('l:'+k);M=null;NL=null;try{await fb.ref().update({[`${ROOT}/m/${k}`]:null,[`${ROOT}/idx/${k}`]:null,[`${ROOT}/list/${k}`]:null,[`${ROOT}/keep`]:1})}catch{}delete IDX[k];tday=null;tsim=null;ycal();st.sc=0;ygo((YS.find(y=>y.k===k&&!y.past)||YS.find(y=>y.now)).id)}
+ else if(t==='cl'){if(!online){warnMsg('要有網路才能清除。');return}if(!e.target.dataset.ok){e.target.dataset.ok=1;e.target.textContent='確定清除？再按一次';return}const x=ys(),k=x.k;M.detach();ldetach();ldel('m:'+k);ldel('l:'+k);M=null;NL=null;try{await fb.ref().update({[`${ROOT}/m/${k}`]:null,[`${ROOT}/idx/${k}`]:null,[`${ROOT}/list/${k}`]:null,[`${ROOT}/src/${k}`]:null,[`${ROOT}/keep`]:1})}catch{}delete IDX[k];tday=null;tsim=null;ycal();st.sc=0;ygo((YS.find(y=>y.k===k&&!y.past)||YS.find(y=>y.now)).id)}
  else{const back=!!tday;tday=null;tsim=+t||null;if(back){const k=ys().k;ycal();const y=YS.find(y=>y.now);if(y&&y.k===k){M.detach();M=null;st.sc=0;ygo(y.id)}else{st.sc=y.id;M=null;st.sc=0;ygo(y.id)}}else if(!zchk())draw()}tsb()};
 // 每 15 秒看一次：時間到了就輪道；過了半夜換日，沒有未上傳的資料就重新打開
 let dday=twn().toISOString().slice(0,10);setInterval(()=>{if(!ready)return;const d=twn().toISOString().slice(0,10);if(d!==dday&&!ywaitn()&&!document.querySelector('dialog:modal')){location.reload();return}if(!zchk()&&ys().now)ystat();kick()},15e3);

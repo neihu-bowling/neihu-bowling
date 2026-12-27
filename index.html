@@ -2033,7 +2033,7 @@
     const ADMIN_API_KEY_STORE = 'bowling_admin_key';
     const ADMIN_ROLE_TEXT = { creator: '系統管理員', captain: '隊長', officer: '幹部' };
     let loginResolver = null;   // 等待登入完成的動作
-    let loginSetup = null;      // 第一次登入、正在設定自己的密碼：{ name, code }
+    let loginSetup = null;      // 第一次登入、正在設定自己的密碼：{ name, code 或 token }
     let adminCheckBusy = false, adminCheckLast = 0, adminCheckTimer = null;
     let officerList = null;     // 幹部名單 [{ name, role, state }]，登入後向後台取得；只有系統管理員與隊長能修改
     function adminGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -5947,6 +5947,30 @@
       renderLoginModal(desc);
       document.getElementById('loginModal').style.display = 'flex';
       if (!inLine) loadLoginNames();
+      else if (currentUserName) checkLoginPending();
+    }
+    // LINE 裡：剛被指定或重設密碼的人，不用先輸入密碼，直接設定自己的密碼 (後台會向 LINE 查證是不是本人)
+    let loginPendingSeq = 0;
+    async function checkLoginPending() {
+      const seq = ++loginPendingSeq, name = currentUserName, desc = document.getElementById('loginDesc');
+      const oldDesc = desc.innerText;
+      desc.innerText = '⏳ 確認身分中...';
+      let res = null, token = '';
+      try {
+        await ensureLiffInit();
+        token = (window.liff && liff.getAccessToken && liff.getAccessToken()) || '';
+        res = await officerApi('officerPending', { name: name, lineToken: token });
+      } catch (e) { console.warn('officerPending error:', e); }
+      // 等待期間已取消、已登入、或正在送出密碼：不要改動畫面
+      if (seq !== loginPendingSeq || loginSetup || document.getElementById('loginModal').style.display !== 'flex') return;
+      desc.innerText = oldDesc;
+      if (!res || res.status !== 'success') return;
+      if (res.needSet && !document.getElementById('loginSubmitBtn').disabled) {
+        loginSetup = { name: res.name, token: token };
+        renderLoginModal();
+      } else if (res.mismatch) {
+        showLoginError('您還沒設定密碼，但無法確認 LINE 帳號。請關閉後從 LINE 重新打開；仍不行請找隊長重設密碼。');
+      }
     }
     // 是否在 LINE 裡 (認得出 LINE 帳號)：姓名以綁定的本人為準；電腦瀏覽器認不出，改用選單
     function isLineIdentity() {
@@ -5976,7 +6000,7 @@
       const setup = !!loginSetup;
       document.getElementById('loginTitle').innerText = setup ? '🔐 設定自己的密碼' : '🔐 幹部登入';
       document.getElementById('loginDesc').innerText = desc || (setup ? `${loginSetup.name}，請設定只有自己知道的密碼（至少 6 個字），以後都用這組登入。`
-        : '第一次登入，密碼請填收到的 6 碼設定碼');
+        : (isLineIdentity() ? '請輸入自己的密碼' : '第一次請先從 LINE 打開報名頁，設定自己的密碼'));
       document.getElementById('loginStep1').style.display = setup ? 'none' : 'block';
       document.getElementById('loginStep2').style.display = setup ? 'block' : 'none';
       ['adminPwdInput', 'adminNewPwd1', 'adminNewPwd2'].forEach(id => { document.getElementById(id).value = ''; });
@@ -6007,7 +6031,9 @@
         if (val('adminNewPwd1').length < 6) return showLoginError('密碼至少要 6 個字');
         if (val('adminNewPwd1') !== val('adminNewPwd2')) return showLoginError('兩次輸入的密碼不一樣');
         action = 'officerSetPwd';
-        params = { name: loginSetup.name, pwd: loginSetup.code, newPwd: val('adminNewPwd1') };
+        params = { name: loginSetup.name, newPwd: val('adminNewPwd1') };
+        if (loginSetup.token) params.lineToken = loginSetup.token;
+        else params.pwd = loginSetup.code;
       } else {
         const picked = document.getElementById('adminNameSelect').value;
         if (!isLineIdentity() && !picked) return showLoginError('請選擇姓名');
@@ -6081,7 +6107,7 @@
         `<button type="button" aria-pressed="${r === role}" onclick="askOfficerRole('${r}')" style="padding:7px 2px; border-radius:6px; font-size:14px; font-weight:bold; cursor:pointer; white-space:nowrap; ${r === role ? 'background:#1d4ed8; color:#fff; border:1.5px solid #1e40af;' : 'background:#fff; color:#334155; border:1.5px solid #cbd5e1;'}">${t}</button>`).join('');
       const st = document.getElementById('officerState');
       st.style.display = o ? 'flex' : 'none';
-      if (o) st.innerHTML = `<span>${{ ok: '✅ 已設定自己的密碼', wait: '⏳ 等本人用設定碼登入', expired: '⚠️ 設定碼已過期' }[o.state]}</span><button type="button" onclick="askOfficerReset()" style="padding:5px 9px; border:1px solid #f59e0b; background:#fffbeb; color:#92400e; border-radius:4px; font-size:13px; font-weight:bold; cursor:pointer; white-space:nowrap;">重設密碼</button>`;
+      if (o) st.innerHTML = `<span>${{ ok: '✅ 已設定自己的密碼', line: '⏳ 等本人從 LINE 設定密碼', wait: '⏳ 等本人用設定碼登入', expired: '⚠️ 設定碼已過期' }[o.state]}</span><button type="button" onclick="askOfficerReset()" style="padding:5px 9px; border:1px solid #f59e0b; background:#fffbeb; color:#92400e; border-radius:4px; font-size:13px; font-weight:bold; cursor:pointer; white-space:nowrap;">重設密碼</button>`;
     }
     function officerDialog(title, html, buttons) {
       document.getElementById('officerModalTitle').innerText = title;
@@ -6111,7 +6137,7 @@
     }
     function askOfficerReset() {
       const name = document.getElementById('editOriginalName').value.trim();
-      officerDialog('重設密碼', `重設【${escapeHtml(name)}】的密碼？<br>舊密碼立即失效，會產生新的設定碼。`,
+      officerDialog('重設密碼', `重設【${escapeHtml(name)}】的密碼？<br>舊密碼立即失效，本人要重新設定。`,
         [['取消', 'btn-secondary', closeOfficerDialog], ['確定重設', 'btn-primary', b => runOfficer(b, 'officerReset', { name: name })]]);
     }
     async function runOfficer(btn, action, params) {
@@ -6123,6 +6149,7 @@
       if (!res) return;
       refreshOfficerUI();
       if (res.code) showOfficerCode(params.name, res.code);
+      else if (res.begin) showOfficerLineGuide(params.name, action === 'officerReset');
       else showToast('✅ 身分已更新', 3000, false);
       if (params.name === adminGet('bowling_admin_name') || (params.role === 'captain' && getAdminRole() === 'captain')) {
         adminCheckLast = 0;
@@ -6130,12 +6157,17 @@
         refreshOfficerUI();
       }
     }
+    function showOfficerLineGuide(name, isReset) {
+      officerDialog(isReset ? '✅ 密碼已重設' : '✅ 指定完成', `請【${escapeHtml(name)}】從 LINE 打開報名頁，按「🔐 管理」，就能設定自己的密碼。<br><span style="color:#475569;">系統會確認是本人的 LINE，不需要設定碼。</span>`,
+        [['知道了', 'btn-primary', closeOfficerDialog]]);
+    }
+    // 還沒綁定 LINE 的人才需要設定碼
     function showOfficerCode(name, code) {
-      officerDialog(`【${name}】的設定碼`, `<div style="font-size:34px; font-weight:900; letter-spacing:6px; color:#1d4ed8; line-height:1.4;">${code}</div>請傳給本人，請對方按「🔐 管理」，輸入姓名和這 6 碼，再設定自己的密碼。<br><span style="color:#b45309; font-weight:bold;">7 天內有效，用一次就失效，關閉後不會再顯示。</span>`,
+      officerDialog(`【${name}】的設定碼`, `<div style="font-size:34px; font-weight:900; letter-spacing:6px; color:#1d4ed8; line-height:1.4;">${code}</div>這位隊友還沒綁定 LINE，所以需要設定碼。請傳給本人，請對方按「🔐 管理」，密碼填這 6 碼，再設定自己的密碼。<br><span style="color:#b45309; font-weight:bold;">7 天內有效，用一次就失效，關閉後不會再顯示。</span>`,
         [['複製通知文字', 'btn-primary', b => copyOfficerCode(b, name, code)], ['關閉', 'btn-secondary', closeOfficerDialog]]);
     }
     async function copyOfficerCode(btn, name, code) {
-      const text = `${name}您好，您的內湖隊報名系統幹部設定碼是 ${code}。請在報名頁按「管理」，輸入姓名和這 6 碼，再設定自己的密碼（7 天內有效，請不要轉傳）。`;
+      const text = `${name}您好，您的內湖隊報名系統幹部設定碼是 ${code}。請在報名頁按「管理」，密碼填這 6 碼，再設定自己的密碼（7 天內有效，請不要轉傳）。`;
       let ok = false;
       try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
         const ta = document.createElement('textarea');

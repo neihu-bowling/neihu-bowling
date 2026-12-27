@@ -866,7 +866,7 @@
 
   <!-- 管理者工具列 -->
   <div id="adminToolbar" class="admin-bar" style="display: none;">
-    <div style="white-space:nowrap; flex-shrink:0;">👑 管理者模式已解鎖</div>
+    <div style="white-space:nowrap; flex-shrink:0;" id="adminWho">👑 管理者模式已解鎖</div>
     <div style="display:flex; gap:6px; flex-shrink:0; white-space:nowrap;">
       <button onclick="openMemberMgmtModal()" style="background:#1d4ed8; color:#ffffff; border:1px solid #1e40af; padding:5px 11px; border-radius:6px; font-weight:900; cursor:pointer; font-size:12.5px; display:inline-flex; align-items:center; gap:5px; box-shadow:0 1px 2px rgba(0,0,0,0.15); white-space:nowrap;"><span style="filter:drop-shadow(0 0 1px #fff);">👥</span> 隊員管理</button>
       <button onclick="openSettingsModal()" style="background:#d97706; color:#ffffff; border:1px solid #b45309; padding:5px 11px; border-radius:6px; font-weight:900; cursor:pointer; font-size:12.5px; display:inline-flex; align-items:center; gap:5px; box-shadow:0 1px 2px rgba(0,0,0,0.15); white-space:nowrap;"><span>⚙️</span> 賽事設定</button>
@@ -1195,29 +1195,25 @@
     </div>
   </div>
 
-  <!-- 3. 管理者登入彈窗 -->
-  <div id="loginModal" class="modal-overlay">
+  <!-- 3. 幹部登入彈窗 (★ 2026-12-27 個人登入：姓名＋自己的密碼；創造者只用管理密碼) -->
+  <div id="loginModal" class="modal-overlay" style="z-index:10004;">
     <div class="modal-card" style="text-align:center;">
-      <h3 style="font-size:16px; font-weight:900; margin-bottom:4px;">🔐 管理者登入</h3>
-      <p style="font-size:12px; color:#64748b; margin-bottom:12px;">請輸入管理密碼解鎖調度權限</p>
-      <input type="password" id="adminPwdInput" placeholder="請輸入管理密碼" style="width:100%; padding:10px; border-radius:8px; border:1px solid #cbd5e1; text-align:center; font-size:14px; font-weight:bold; margin-bottom:12px;">
+      <h3 id="loginTitle" style="font-size:18px; font-weight:900; margin-bottom:4px;">🔐 幹部登入</h3>
+      <p id="loginDesc" style="font-size:14px; line-height:1.6; color:#475569; margin-bottom:12px;"></p>
+      <div id="loginStep1">
+        <input type="text" id="adminNameInput" placeholder="姓名" aria-label="姓名" autocomplete="username" style="width:100%; box-sizing:border-box; padding:10px; border-radius:8px; border:1px solid #cbd5e1; text-align:center; font-size:16px; font-weight:bold; margin-bottom:10px;">
+        <input type="password" id="adminPwdInput" placeholder="密碼" aria-label="密碼" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitAdminLogin()" style="width:100%; box-sizing:border-box; padding:10px; border-radius:8px; border:1px solid #cbd5e1; text-align:center; font-size:16px; font-weight:bold; margin-bottom:10px;">
+      </div>
+      <div id="loginStep2" style="display:none;">
+        <input type="password" id="adminNewPwd1" placeholder="自己的新密碼" aria-label="自己的新密碼" autocomplete="new-password" style="width:100%; box-sizing:border-box; padding:10px; border-radius:8px; border:1px solid #cbd5e1; text-align:center; font-size:16px; font-weight:bold; margin-bottom:10px;">
+        <input type="password" id="adminNewPwd2" placeholder="再輸入一次" aria-label="再輸入一次新密碼" autocomplete="new-password" onkeydown="if(event.key==='Enter')submitAdminLogin()" style="width:100%; box-sizing:border-box; padding:10px; border-radius:8px; border:1px solid #cbd5e1; text-align:center; font-size:16px; font-weight:bold; margin-bottom:10px;">
+      </div>
+      <div id="loginError" role="alert" style="display:none; font-size:14px; line-height:1.5; font-weight:bold; color:#b91c1c; margin-bottom:10px;"></div>
       <div style="display:flex; gap:6px;">
         <button onclick="closeAdminModal()" class="modal-btn btn-secondary" style="margin-bottom:0;">取消</button>
-        <button onclick="submitAdminLogin()" class="modal-btn btn-primary" style="margin-bottom:0;">登入</button>
+        <button id="loginSubmitBtn" onclick="submitAdminLogin()" class="modal-btn btn-primary" style="margin-bottom:0;">登入</button>
       </div>
-    </div>
-  </div>
-
-  <!-- ★ 2026-10-25 後台鑰匙：幹部手機第一次使用後台功能時輸入一次管理密碼 -->
-  <div id="adminKeyModal" class="modal-overlay">
-    <div class="modal-card" style="text-align:center;">
-      <h3 style="font-size:16px; font-weight:900; margin-bottom:4px;">🔐 請輸入管理密碼</h3>
-      <p id="adminKeyModalDesc" style="font-size:12px; color:#64748b; margin-bottom:12px;">為保護後台功能，這支手機需再輸入一次管理密碼</p>
-      <input type="password" id="adminKeyInput" placeholder="請輸入管理密碼" style="width:100%; padding:10px; border-radius:8px; border:1px solid #cbd5e1; text-align:center; font-size:14px; font-weight:bold; margin-bottom:12px;">
-      <div style="display:flex; gap:6px;">
-        <button onclick="closeAdminKeyModal(false)" class="modal-btn btn-secondary" style="margin-bottom:0;">取消</button>
-        <button onclick="closeAdminKeyModal(true)" class="modal-btn btn-primary" style="margin-bottom:0;">確定</button>
-      </div>
+      <button type="button" id="loginSwitchBtn" onclick="switchLoginMode()" style="margin-top:12px; padding:8px; border:none; background:transparent; color:#1d4ed8; font-size:14px; font-weight:bold; text-decoration:underline; cursor:pointer;"></button>
     </div>
   </div>
 
@@ -1494,6 +1490,15 @@
           <button type="button" id="btnUnbindLine" onclick="unbindMemberLine()" style="display:none; padding:4px 8px; border:1px solid #ef4444; background:#fef2f2; color:#b91c1c; border-radius:4px; font-size:12px; cursor:pointer; font-weight:bold;">🔓 解除綁定</button>
         </div>
 
+        <!-- ★ 2026-12-27 身分 (只有創造者與隊長看得到；按下立即生效，和下方「儲存隊員」無關) -->
+        <div id="officerBox" style="display:none; background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; margin-bottom:12px;">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span style="font-size:13.5px; font-weight:bold; color:#1e293b; white-space:nowrap;">身分：</span>
+            <div id="officerBtns" style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; flex:1;"></div>
+          </div>
+          <div id="officerState" style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:6px; font-size:13px; color:#475569;"></div>
+        </div>
+
         <!-- 儲存操作列 -->
         <div style="display:flex; gap:8px;">
           <button type="button" onclick="closeMemberEditCard()" class="quick-btn" style="flex:1; padding:8px; font-size:14px;">取消</button>
@@ -1526,6 +1531,15 @@
         <span style="font-size:11.5px; color:#64748b;">提示：點擊任一隊友「✏️」或姓名可修改</span>
         <button type="button" onclick="closeMemberMgmtModal()" class="quick-btn" style="padding:6px 14px; font-size:12px;">關閉</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ★ 2026-12-27 指定幹部後的設定碼、確認視窗 -->
+  <div id="officerModal" class="modal-overlay" style="z-index:10004;">
+    <div class="modal-card" style="text-align:center;">
+      <h3 id="officerModalTitle" style="font-size:18px; font-weight:900; margin-bottom:8px;"></h3>
+      <div id="officerModalBody" style="font-size:15px; line-height:1.7; color:#1e293b; margin-bottom:14px;"></div>
+      <div id="officerModalBtns" style="display:flex; gap:6px;"></div>
     </div>
   </div>
 
@@ -2002,7 +2016,7 @@
     const ALL_LANES = [...LEFT_LANES, ...RIGHT_LANES];
     let rawResponse = null;
     let currentDay = getAutoDefaultDay();
-    let isAdmin = false; // ★ 預設不開放，由 validateAdminSession 嚴格比對 Token 與最新密碼
+    let isAdmin = false; // ★ 預設不開放，由 validateAdminSession 確認登入資料，後台驗證身分
     let currentUserLineId = localStorage.getItem('bowling_line_id') || '';
     let currentUserDisplayName = '';
     let currentUserName = localStorage.getItem('bowling_player_name') || '';
@@ -2013,178 +2027,121 @@
     let toastTimer = null;
     let confirmCallback = null;
 
-    // ★ 2026-10-25：管理密碼改比對「指紋」(SHA-256)，後台只送 adminPwdHash，不再送明碼
-    function sha256Hex(str) {
-      const bytes = unescape(encodeURIComponent(String(str)));
-      const K = [
-        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
-        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
-        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
-        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
-        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
-        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
-        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
-        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
-      const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
-      const n = bytes.length;
-      const words = new Array(((n + 9 + 63) >> 6) << 4).fill(0);
-      for (let i = 0; i < n; i++) words[i >> 2] |= bytes.charCodeAt(i) << (24 - (i % 4) * 8);
-      words[n >> 2] |= 0x80 << (24 - (n % 4) * 8);
-      words[words.length - 1] = n * 8;
-      const rotr = (x, r) => (x >>> r) | (x << (32 - r));
-      const W = new Array(64);
-      for (let j = 0; j < words.length; j += 16) {
-        for (let t = 0; t < 64; t++) {
-          if (t < 16) W[t] = words[j + t];
-          else {
-            const s0 = rotr(W[t-15], 7) ^ rotr(W[t-15], 18) ^ (W[t-15] >>> 3);
-            const s1 = rotr(W[t-2], 17) ^ rotr(W[t-2], 19) ^ (W[t-2] >>> 10);
-            W[t] = (W[t-16] + s0 + W[t-7] + s1) | 0;
-          }
-        }
-        let [a, b, c, d, e, f, g, h] = H;
-        for (let t = 0; t < 64; t++) {
-          const t1 = (h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[t] + W[t]) | 0;
-          const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
-          h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
-        }
-        H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
-        H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
-      }
-      return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+    // ★ 2026-12-27 幹部個人登入：密碼一律由後台比對，手機只存後台發的登入鑰匙
+    //   鑰匙無法反推密碼；取消身分、重設密碼、改密碼後，舊鑰匙立即失效
+    const ADMIN_API_KEY_STORE = 'bowling_admin_key';
+    const ADMIN_ROLE_TEXT = { creator: '創造者', captain: '隊長', officer: '幹部' };
+    let loginResolver = null;   // 等待登入完成的動作
+    let loginMode = 'officer';  // officer / creator / setup
+    let loginSetup = null;      // 第一次登入：{ name, code }
+    let adminCheckBusy = false, adminCheckLast = 0, adminCheckTimer = null;
+    let officerList = null;     // 幹部名單 [{ name, role, state }]，只有創造者與隊長會向後台取得
+    function adminGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+    function adminSet(k, v) {
+      try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {}
     }
-    // 須與後台 adminPwdHash_() 一致
-    function adminHashOf(pwd) {
-      return sha256Hex('neihu-bowling-admin:' + String(pwd).trim());
+    function getAdminApiKey() { return adminGet(ADMIN_API_KEY_STORE); }
+    function getAdminRole() { return isAdmin ? adminGet('bowling_admin_role') : ''; }
+    function canManageOfficers() { return ['creator', 'captain'].includes(getAdminRole()); }
+    async function officerApi(action, params) {
+      const res = await fetch(API_BASE, { method: 'POST', body: new URLSearchParams(Object.assign({ action: action }, params)) });
+      return res.json();
     }
-    // 取得最新的密碼指紋；過渡期 Firebase 仍是明碼 adminPwd 時，在本機算出指紋
-    function getAdminPwdHash(configObj) {
-      if (!configObj) return null;
-      if (configObj.adminPwdHash) {
-        delete configObj.adminPwd; // 已有指紋就不留明碼（例如本機快取合併進來的舊值）
-        return String(configObj.adminPwdHash);
-      }
-      if (configObj.adminPwd) return adminHashOf(configObj.adminPwd);
-      return null;
+    function saveAdminSession(res) {
+      isAdmin = true;
+      adminSet('bowling_admin', 'true');
+      adminSet(ADMIN_API_KEY_STORE, res.key);
+      adminSet('bowling_admin_role', res.role);
+      adminSet('bowling_admin_name', res.name);
+      adminSet('bowling_admin_rev', res.rev);
+      adminSet('bowling_admin_token', '');
+      renderAdminWho();
+    }
+    function clearAdminSession() {
+      isAdmin = false;
+      officerList = null;
+      ['bowling_admin', 'bowling_admin_token', ADMIN_API_KEY_STORE, 'bowling_admin_role', 'bowling_admin_name', 'bowling_admin_rev'].forEach(k => adminSet(k, ''));
+      renderAdminWho();
+    }
+    function renderAdminWho() {
+      const el = document.getElementById('adminWho'), name = adminGet('bowling_admin_name');
+      if (el) el.innerText = isAdmin && name ? `👑 ${name}（${ADMIN_ROLE_TEXT[getAdminRole()] || '幹部'}）` : '👑 管理者模式已解鎖';
     }
 
-    // ★ 2026-10-25 後台鑰匙：呼叫維修模式、賽事設定、輪調、排齊時附上 (須與後台 adminApiKey_() 一致)
-    //   與上面的指紋不同，鑰匙只存在輸入過管理密碼的幹部手機，不放在 Firebase
-    const ADMIN_API_KEY_STORE = 'bowling_admin_key';
-    function adminApiKeyOf(pwd) {
-      return sha256Hex('neihu-bowling-admin-api:' + String(pwd).trim());
-    }
-    function getAdminApiKey() {
-      try { return localStorage.getItem(ADMIN_API_KEY_STORE) || ''; } catch (e) { return ''; }
-    }
-    function setAdminApiKey(key) {
-      try {
-        if (key) localStorage.setItem(ADMIN_API_KEY_STORE, key);
-        else localStorage.removeItem(ADMIN_API_KEY_STORE);
-      } catch (e) {}
-    }
-    let adminKeyResolver = null;
-    function askAdminApiKey(desc) {
-      return new Promise(resolve => {
-        if (adminKeyResolver) adminKeyResolver(null);
-        adminKeyResolver = resolve;
-        const d = document.getElementById('adminKeyModalDesc');
-        if (d) d.innerText = desc || '為保護後台功能，這支手機需再輸入一次管理密碼';
-        const inp = document.getElementById('adminKeyInput');
-        if (inp) inp.value = '';
-        document.getElementById('adminKeyModal').style.display = 'flex';
-      });
-    }
-    function closeAdminKeyModal(confirmed) {
-      const inp = document.getElementById('adminKeyInput');
-      const pwd = confirmed && inp ? String(inp.value || '').trim() : '';
-      document.getElementById('adminKeyModal').style.display = 'none';
-      const resolve = adminKeyResolver;
-      adminKeyResolver = null;
-      if (resolve) resolve(pwd || null);
-    }
-    // 這支手機還沒有鑰匙時先請幹部輸入一次管理密碼；按取消回傳 null
-    async function ensureAdminApiKey() {
+    // 還沒登入時先開登入視窗；按取消回傳 null
+    async function ensureAdminApiKey(desc) {
       const saved = getAdminApiKey();
       if (saved) return saved;
-      const pwd = await askAdminApiKey();
-      if (!pwd) return null;
-      const key = adminApiKeyOf(pwd);
-      setAdminApiKey(key);
-      return key;
+      return new Promise(resolve => {
+        if (loginResolver) loginResolver(null);
+        loginResolver = resolve;
+        showLoginModal(desc);
+      });
     }
-    // 呼叫後台並附上鑰匙；後台回「需要管理密碼」時請幹部重新輸入一次再試
+    // 呼叫後台並附上鑰匙；後台回「需要管理密碼」時請幹部重新登入一次再試
     async function adminApiFetch(url) {
       let key = await ensureAdminApiKey();
       if (!key) return { status: 'error', message: '已取消', cancelled: true };
       for (let attempt = 0; attempt < 2; attempt++) {
         const res = await (await fetch(`${url}&adminKey=${encodeURIComponent(key)}`)).json();
         if (!(res && res.status === 'error' && res.message === '需要管理密碼')) return res;
-        setAdminApiKey('');
+        clearAdminSession();
+        renderAll();
         if (attempt === 1) break;
-        const pwd = await askAdminApiKey('管理密碼不正確或已變更，請重新輸入');
-        if (!pwd) return { status: 'error', message: '已取消', cancelled: true };
-        key = adminApiKeyOf(pwd);
-        setAdminApiKey(key);
+        key = await ensureAdminApiKey('登入已失效，請重新登入');
+        if (!key) return { status: 'error', message: '已取消', cancelled: true };
       }
-      showToast('❌ 管理密碼不正確，後台未更新。', 4000, false);
+      showToast('❌ 登入已失效，後台未更新。', 4000, false);
       return { status: 'error', message: '需要管理密碼' };
     }
 
-    // ★ 管理者授權安全校驗：舊版僅存 'true' 者一律作廢，必須持有與最新密碼相符的 Token
+    // ★ 登入檢查：有鑰匙才是管理者模式；設定裡的 adminRev 和上次不同時 (有人改密碼或幹部名單)，向後台重新確認
     function validateAdminSession(cfg) {
-      let savedToken = localStorage.getItem('bowling_admin_token');
-      const legacyAdmin = localStorage.getItem('bowling_admin');
       const configObj = cfg || (rawResponse && rawResponse.config);
-      const actualHash = getAdminPwdHash(configObj);
-
-      // 舊版 Token 存的是明碼，改存成指紋（已登入者不需重新登入）
-      if (savedToken && !/^[0-9a-f]{64}$/.test(savedToken)) {
-        savedToken = adminHashOf(savedToken);
-        localStorage.setItem('bowling_admin_token', savedToken);
-      }
-
-      // 1. 若無 token（含舊版只存 bowling_admin: 'true' 者），立即作廢踢出
-      if (!savedToken) {
-        if (isAdmin || legacyAdmin === 'true') {
-          isAdmin = false;
-          localStorage.removeItem('bowling_admin');
-          localStorage.removeItem('bowling_admin_token');
-          setAdminApiKey('');
-          console.log('🔒 舊版管理暫存已失效，請重新以新密碼登入管理者模式。');
-          renderAll();
+      if (adminGet('bowling_admin') !== 'true' || !getAdminApiKey()) {
+        if (isAdmin || adminGet('bowling_admin')) {
+          clearAdminSession();
+          if (rawResponse) renderAll();
         }
         return false;
       }
-
-      // 2. 若已取得最新雲端設定，進行嚴格比對
-      if (actualHash) {
-        if (savedToken === actualHash) {
-          if (!isAdmin) {
-            isAdmin = true;
-            renderAll();
-          }
-          return true;
-        } else {
-          // 密碼已變更！立即強制清除權限並踢出管理者模式！
-          isAdmin = false;
-          localStorage.removeItem('bowling_admin');
-          localStorage.removeItem('bowling_admin_token');
-          setAdminApiKey('');
-          console.log('🔒 管理密碼已變更，舊登入已自動失效！');
-          showToast('🔒 管理密碼已變更，系統已自動將您登出，請以新密碼重新登入。', 4000, false);
-          renderAll();
-          return false;
-        }
-      }
-
-      // 3. 若尚未取得 config，若有 savedToken 先暫定 isAdmin，待 config 到達後立即校驗
-      if (savedToken && legacyAdmin === 'true') {
+      if (!isAdmin) {
         isAdmin = true;
+        renderAdminWho();
+        if (rawResponse) renderAll();
       }
-      return isAdmin;
+      const rev = configObj && configObj.adminRev;
+      if (rev && rev !== adminGet('bowling_admin_rev')) recheckAdminSession();
+      return true;
     }
-    // 立即執行一次初始檢查（掃除舊版殘留無 token 的登入）
+    async function recheckAdminSession() {
+      if (adminCheckBusy || Date.now() - adminCheckLast < 5000) { // 剛確認過：5 秒後再看一次，避免連續詢問後台
+        clearTimeout(adminCheckTimer);
+        adminCheckTimer = setTimeout(() => validateAdminSession(), 5000);
+        return;
+      }
+      adminCheckBusy = true;
+      adminCheckLast = Date.now();
+      const key = getAdminApiKey();
+      try {
+        const res = await officerApi('officerCheck', { adminKey: key });
+        if (getAdminApiKey() !== key) return; // 等待期間已登出或換人登入
+        if (res.status === 'success') {
+          const roleChanged = adminGet('bowling_admin_role') !== res.role;
+          saveAdminSession(res);
+          if (roleChanged) renderAll();
+        } else if (res.message === '需要管理密碼') {
+          clearAdminSession();
+          showToast('🔒 密碼或幹部身分已變更，請重新登入。', 4000, false);
+          renderAll();
+        }
+      } catch (e) {
+        console.warn('officerCheck error:', e); // 沒有網路：先維持登入，下次再確認
+      } finally {
+        adminCheckBusy = false;
+      }
+    }
+    // 立即執行一次初始檢查（掃除舊版殘留、沒有鑰匙的登入）
     validateAdminSession();
 
     // ★ 抗網路波動安全 Fetch (帶超時與自動重試)
@@ -5976,40 +5933,201 @@
       if (isAdmin) {
         openSettingsModal();
       } else {
-        const inp = document.getElementById('adminPwdInput');
-        if (inp) inp.value = '';
-        document.getElementById('loginModal').style.display = 'flex';
+        showLoginModal();
       }
+    }
+    function showLoginModal(desc) {
+      loginMode = 'officer';
+      loginSetup = null;
+      document.getElementById('adminNameInput').value = currentUserName || '';
+      renderLoginModal(desc);
+      document.getElementById('loginModal').style.display = 'flex';
+    }
+    function renderLoginModal(desc) {
+      const setup = loginMode === 'setup', creator = loginMode === 'creator';
+      document.getElementById('loginTitle').innerText = setup ? '🔐 設定自己的密碼' : (creator ? '🔐 創造者登入' : '🔐 幹部登入');
+      document.getElementById('loginDesc').innerText = desc || (setup ? `${loginSetup.name}，請設定只有自己知道的密碼（至少 6 個字），以後都用這組登入。`
+        : (creator ? '請輸入管理密碼' : '第一次登入，密碼請填收到的 6 碼設定碼'));
+      document.getElementById('loginStep1').style.display = setup ? 'none' : 'block';
+      document.getElementById('loginStep2').style.display = setup ? 'block' : 'none';
+      document.getElementById('adminNameInput').style.display = creator ? 'none' : 'block';
+      document.getElementById('adminPwdInput').placeholder = creator ? '管理密碼' : '密碼';
+      ['adminPwdInput', 'adminNewPwd1', 'adminNewPwd2'].forEach(id => { document.getElementById(id).value = ''; });
+      document.getElementById('loginSwitchBtn').style.display = setup ? 'none' : 'inline-block';
+      document.getElementById('loginSwitchBtn').innerText = creator ? '改用姓名登入' : '用管理密碼登入';
+      showLoginError('');
+      setLoginBusy(false);
+    }
+    function showLoginError(text) {
+      const el = document.getElementById('loginError');
+      el.innerText = text;
+      el.style.display = text ? 'block' : 'none';
+    }
+    function setLoginBusy(on) {
+      const btn = document.getElementById('loginSubmitBtn');
+      btn.disabled = on;
+      btn.innerText = on ? '確認中...' : (loginMode === 'setup' ? '設定並登入' : '登入');
+    }
+    function switchLoginMode() {
+      loginMode = loginMode === 'creator' ? 'officer' : 'creator';
+      renderLoginModal();
     }
     function closeAdminModal() {
       document.getElementById('loginModal').style.display = 'none';
+      const resolve = loginResolver;
+      loginResolver = null;
+      if (resolve) resolve(null);
     }
-    function submitAdminLogin() {
-      const input = document.getElementById('adminPwdInput').value;
-      const actualHash = getAdminPwdHash(rawResponse && rawResponse.config);
-      const cleanInput = String(input || '').trim();
-      if (!actualHash) {
-        showToast('⏳ 設定尚未載入完成，請稍候再試一次。', 3000, false);
+    async function submitAdminLogin() {
+      if (document.getElementById('loginSubmitBtn').disabled) return;
+      const val = id => document.getElementById(id).value.trim();
+      let action = 'officerLogin', params;
+      if (loginMode === 'setup') {
+        if (val('adminNewPwd1').length < 6) return showLoginError('密碼至少要 6 個字');
+        if (val('adminNewPwd1') !== val('adminNewPwd2')) return showLoginError('兩次輸入的密碼不一樣');
+        action = 'officerSetPwd';
+        params = { name: loginSetup.name, pwd: loginSetup.code, newPwd: val('adminNewPwd1') };
+      } else {
+        params = { name: loginMode === 'creator' ? '' : val('adminNameInput'), pwd: val('adminPwdInput') };
+        if (loginMode === 'officer' && !params.name) return showLoginError('請輸入姓名');
+        if (!params.pwd) return showLoginError('請輸入密碼');
+      }
+      showLoginError('');
+      setLoginBusy(true);
+      let res;
+      try {
+        res = await officerApi(action, params);
+      } catch (e) {
+        res = { status: 'error', message: '連線失敗，請檢查網路後再試一次' };
+      }
+      setLoginBusy(false);
+      if (document.getElementById('loginModal').style.display === 'none') return; // 等待期間已按取消
+      if (res.status !== 'success') return showLoginError(res.message || '登入失敗');
+      if (res.needSet) {
+        loginSetup = { name: res.name, code: params.pwd };
+        loginMode = 'setup';
+        renderLoginModal();
         return;
       }
-      const inputHash = cleanInput ? adminHashOf(cleanInput) : '';
-      if (cleanInput && inputHash === actualHash) {
-        isAdmin = true;
-        localStorage.setItem('bowling_admin', 'true');
-        localStorage.setItem('bowling_admin_token', inputHash);
-        setAdminApiKey(adminApiKeyOf(cleanInput));
-        closeAdminModal();
-        showToast('👑 歡迎管理者！所有權限已解鎖。', 3000, false);
-        renderAll();
-      } else {
-        showToast('❌ 密碼錯誤！', 3000, false);
+      saveAdminSession(res);
+      const resolve = loginResolver;
+      loginResolver = null;
+      closeAdminModal();
+      showToast(res.name ? `👑 歡迎 ${res.name}（${ADMIN_ROLE_TEXT[res.role]}）！所有權限已解鎖。` : '👑 歡迎管理者！所有權限已解鎖。', 3000, false);
+      renderAll();
+      if (resolve) resolve(res.key);
+    }
+
+    // ==================== ★ 2026-12-27 身分管理 (創造者、隊長) ====================
+    function officerOf(name) { return (officerList || []).find(o => o.name === name) || null; }
+    function officerTag(name) {
+      const o = canManageOfficers() ? officerOf(name) : null;
+      if (!o) return '';
+      return `<div style="line-height:18px;"><span style="display:inline-block; padding:0 6px; border-radius:3px; font-size:12px; line-height:17px; font-weight:bold; ${o.role === 'captain' ? 'background:#b45309; color:#fff;' : 'background:#e0e7ff; color:#3730a3;'}">${ADMIN_ROLE_TEXT[o.role]}</span></div>`;
+    }
+    async function officerManage(action, params) {
+      const key = getAdminApiKey();
+      try {
+        const res = await officerApi(action, Object.assign({ adminKey: key }, params));
+        if (res.status === 'success') {
+          officerList = res.list;
+          return res;
+        }
+        if (res.message === '需要管理密碼') { recheckAdminSession(); showToast('🔒 登入已失效，請重新登入。', 4000, false); }
+        else showToast('❌ ' + res.message, 4000, false);
+      } catch (e) {
+        showToast('❌ 連線失敗，請重新打開隊員管理確認結果。', 4000, false);
+      }
+      return null;
+    }
+    async function loadOfficerList() {
+      if (!canManageOfficers()) return;
+      if (await officerManage('officerList', {})) refreshOfficerUI();
+    }
+    function refreshOfficerUI() {
+      if (document.getElementById('memberMgmtModal').style.display !== 'flex') return;
+      filterMemberListUI();
+      renderOfficerBox();
+    }
+    function renderOfficerBox() {
+      const box = document.getElementById('officerBox'), name = document.getElementById('editOriginalName').value.trim();
+      const show = canManageOfficers() && !!officerList && !!name;
+      box.style.display = show ? 'block' : 'none';
+      if (!show) return;
+      const o = officerOf(name), role = o ? o.role : '';
+      document.getElementById('officerBtns').innerHTML = [['', '一般隊友'], ['officer', '幹部'], ['captain', '隊長']].map(([r, t]) =>
+        `<button type="button" aria-pressed="${r === role}" onclick="askOfficerRole('${r}')" style="padding:7px 2px; border-radius:6px; font-size:14px; font-weight:bold; cursor:pointer; white-space:nowrap; ${r === role ? 'background:#1d4ed8; color:#fff; border:1.5px solid #1e40af;' : 'background:#fff; color:#334155; border:1.5px solid #cbd5e1;'}">${t}</button>`).join('');
+      const st = document.getElementById('officerState');
+      st.style.display = o ? 'flex' : 'none';
+      if (o) st.innerHTML = `<span>${{ ok: '✅ 已設定自己的密碼', wait: '⏳ 等本人用設定碼登入', expired: '⚠️ 設定碼已過期' }[o.state]}</span><button type="button" onclick="askOfficerReset()" style="padding:5px 9px; border:1px solid #f59e0b; background:#fffbeb; color:#92400e; border-radius:4px; font-size:13px; font-weight:bold; cursor:pointer; white-space:nowrap;">重設密碼</button>`;
+    }
+    function officerDialog(title, html, buttons) {
+      document.getElementById('officerModalTitle').innerText = title;
+      document.getElementById('officerModalBody').innerHTML = html;
+      const row = document.getElementById('officerModalBtns');
+      row.innerHTML = '';
+      buttons.forEach(([text, cls, fn]) => {
+        const b = document.createElement('button');
+        b.className = 'modal-btn ' + cls;
+        b.style.marginBottom = '0';
+        b.innerText = text;
+        b.onclick = () => fn(b);
+        row.appendChild(b);
+      });
+      document.getElementById('officerModal').style.display = 'flex';
+    }
+    function closeOfficerDialog() { document.getElementById('officerModal').style.display = 'none'; }
+    function askOfficerRole(role) {
+      const name = document.getElementById('editOriginalName').value.trim(), o = officerOf(name), cur = o ? o.role : '';
+      if (role === cur) return;
+      const cap = (officerList || []).find(x => x.role === 'captain' && x.name !== name), n = escapeHtml(name);
+      const isMe = name === adminGet('bowling_admin_name');
+      let text = role === '' ? `取消【${n}】的${ADMIN_ROLE_TEXT[cur]}身分？<br>對方的手機會自動登出幹部模式。`
+        : (role === 'captain' ? `指定【${n}】為隊長？${cap ? `<br>原本的隊長【${escapeHtml(cap.name)}】會變回幹部。` : ''}` : (cur === 'captain' ? `把隊長【${n}】改為幹部？` : `指定【${n}】為幹部？`));
+      if (isMe) text += '<br><b style="color:#b91c1c;">這是您自己，改了以後就不能再管理幹部。</b>';
+      officerDialog('請確認', text, [['取消', 'btn-secondary', closeOfficerDialog], ['確定', 'btn-primary', b => runOfficer(b, 'officerSet', { name: name, role: role })]]);
+    }
+    function askOfficerReset() {
+      const name = document.getElementById('editOriginalName').value.trim();
+      officerDialog('重設密碼', `重設【${escapeHtml(name)}】的密碼？<br>舊密碼立即失效，會產生新的設定碼。`,
+        [['取消', 'btn-secondary', closeOfficerDialog], ['確定重設', 'btn-primary', b => runOfficer(b, 'officerReset', { name: name })]]);
+    }
+    async function runOfficer(btn, action, params) {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.innerText = '處理中...';
+      const res = await officerManage(action, params);
+      closeOfficerDialog();
+      if (!res) return;
+      refreshOfficerUI();
+      if (res.code) showOfficerCode(params.name, res.code);
+      else showToast('✅ 身分已更新', 3000, false);
+      if (params.name === adminGet('bowling_admin_name') || (params.role === 'captain' && getAdminRole() === 'captain')) {
+        adminCheckLast = 0;
+        await recheckAdminSession(); // 改到自己的身分：立即更新這支手機的權限
+        refreshOfficerUI();
       }
     }
+    function showOfficerCode(name, code) {
+      officerDialog(`【${name}】的設定碼`, `<div style="font-size:34px; font-weight:900; letter-spacing:6px; color:#1d4ed8; line-height:1.4;">${code}</div>請傳給本人，請對方按「🔐 管理」，輸入姓名和這 6 碼，再設定自己的密碼。<br><span style="color:#b45309; font-weight:bold;">7 天內有效，用一次就失效，關閉後不會再顯示。</span>`,
+        [['複製通知文字', 'btn-primary', b => copyOfficerCode(b, name, code)], ['關閉', 'btn-secondary', closeOfficerDialog]]);
+    }
+    async function copyOfficerCode(btn, name, code) {
+      const text = `${name}您好，您的內湖隊報名系統幹部設定碼是 ${code}。請在報名頁按「管理」，輸入姓名和這 6 碼，再設定自己的密碼（7 天內有效，請不要轉傳）。`;
+      let ok = false;
+      try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { ok = document.execCommand('copy'); } catch (e2) {}
+        document.body.removeChild(ta);
+      }
+      btn.innerText = ok ? '✅ 已複製' : '請手動抄下';
+    }
+
     function logoutAdmin() {
-      isAdmin = false;
-      localStorage.removeItem('bowling_admin');
-      localStorage.removeItem('bowling_admin_token');
-      setAdminApiKey('');
+      clearAdminSession();
       localStorage.removeItem('bowling_admin_simulate_prelock');
       showToast('已登出管理者模式。', 3000, false);
       renderAll();
@@ -6164,6 +6282,7 @@
 
       renderMemberListUI();
       document.getElementById('memberMgmtModal').style.display = 'flex';
+      loadOfficerList(); // ★ 2026-12-27 背景載入幹部身分，不影響開啟速度
 
     }
 
@@ -6256,7 +6375,7 @@
           <div style="display:grid; grid-template-columns: 38px 1fr 28px 36px 36px 58px 44px 40px; align-items:center; background:${rowBg}; border-bottom:1px solid #f1f5f9; padding:7px 3px; text-align:center; white-space:nowrap; width:100%; min-width:350px; box-sizing:border-box;">
             <div>${codeDisp}</div>
             <div style="text-align:center; overflow:${m.family ? 'visible' : 'hidden'}; text-overflow:ellipsis; position:relative;">
-              <span class="${nameClass}" style="font-size:16px !important; font-weight:900 !important; cursor:pointer;" onclick="openEditMemberForm('${escapeJsAttr(m.name)}')">${escapeHtml(m.name)}</span>${m.family ? `<span title="家庭群組：${escapeHtml(m.family)}" style="position:absolute; top:-6px; right:0; font-size:10px; line-height:1; pointer-events:none;">🏠</span>` : ''}
+              <span class="${nameClass}" style="font-size:16px !important; font-weight:900 !important; cursor:pointer;" onclick="openEditMemberForm('${escapeJsAttr(m.name)}')">${escapeHtml(m.name)}</span>${officerTag(m.name)}${m.family ? `<span title="家庭群組：${escapeHtml(m.family)}" style="position:absolute; top:-6px; right:0; font-size:10px; line-height:1; pointer-events:none;">🏠</span>` : ''}
             </div>
             <div>${genderBadge}</div>
             <div>${byDisp}</div>
@@ -6360,6 +6479,7 @@
 
       if (deleteBtn) deleteBtn.style.display = 'none';
 
+      renderOfficerBox();
       card.style.display = 'block';
       nameInput.focus();
     }
@@ -6406,6 +6526,7 @@
       }
 
       if (deleteBtn) deleteBtn.style.display = 'inline-block';
+      renderOfficerBox();
 
       card.style.display = 'block';
     }
@@ -6700,6 +6821,8 @@
       // 4. ★ 隊員改名：同步更新週一/週四球道上已入座之舊姓名 (歷史異動紀錄保留原名)
       if (origName && origName !== name) {
         renameMemberInLanes(origName, name, formattedCode);
+        // ★ 2026-12-27 幹部改名：身分與密碼跟著新姓名
+        officerApi('officerRename', { adminKey: getAdminApiKey(), name: origName, newName: name }).then(loadOfficerList).catch(e => console.warn('officerRename error:', e));
       }
     }
 
@@ -7267,7 +7390,7 @@
         try {
           const res = await adminApiFetch(url);
           if (res && res.status === 'error' && (res.cancelled || res.message === '需要管理密碼')) {
-            showToast(res.cancelled ? '已取消，未執行輪調。' : '❌ 管理密碼不正確，未執行輪調。', 3000, false);
+            showToast(res.cancelled ? '已取消，未執行輪調。' : '❌ 登入已失效，未執行輪調。', 3000, false);
             return;
           }
           showToast(res.message || '✅ 輪調完成！', 3000, false);
@@ -7311,7 +7434,7 @@
         try {
           const res = await adminApiFetch(url);
           if (res && res.status === 'error' && (res.cancelled || res.message === '需要管理密碼')) {
-            showToast(res.cancelled ? '已取消，未執行排齊。' : '❌ 管理密碼不正確，未執行排齊。', 3000, false);
+            showToast(res.cancelled ? '已取消，未執行排齊。' : '❌ 登入已失效，未執行排齊。', 3000, false);
             return;
           }
           showToast(res.message || '✅ 球道向前排齊完成！', 3000, false);

@@ -1195,7 +1195,7 @@
     </div>
   </div>
 
-  <!-- 3. 幹部登入彈窗 (★ 2026-12-27 個人登入：姓名＋自己的密碼；創造者只用管理密碼) -->
+  <!-- 3. 幹部登入彈窗 (★ 2026-12-27 個人登入：姓名＋自己的密碼；創造者只看管理密碼，姓名不影響) -->
   <div id="loginModal" class="modal-overlay" style="z-index:10004;">
     <div class="modal-card" style="text-align:center;">
       <h3 id="loginTitle" style="font-size:18px; font-weight:900; margin-bottom:4px;">🔐 幹部登入</h3>
@@ -1213,7 +1213,6 @@
         <button onclick="closeAdminModal()" class="modal-btn btn-secondary" style="margin-bottom:0;">取消</button>
         <button id="loginSubmitBtn" onclick="submitAdminLogin()" class="modal-btn btn-primary" style="margin-bottom:0;">登入</button>
       </div>
-      <button type="button" id="loginSwitchBtn" onclick="switchLoginMode()" style="margin-top:12px; padding:8px; border:none; background:transparent; color:#1d4ed8; font-size:14px; font-weight:bold; text-decoration:underline; cursor:pointer;"></button>
     </div>
   </div>
 
@@ -2032,8 +2031,7 @@
     const ADMIN_API_KEY_STORE = 'bowling_admin_key';
     const ADMIN_ROLE_TEXT = { creator: '創造者', captain: '隊長', officer: '幹部' };
     let loginResolver = null;   // 等待登入完成的動作
-    let loginMode = 'officer';  // officer / creator / setup
-    let loginSetup = null;      // 第一次登入：{ name, code }
+    let loginSetup = null;      // 第一次登入、正在設定自己的密碼：{ name, code }
     let adminCheckBusy = false, adminCheckLast = 0, adminCheckTimer = null;
     let officerList = null;     // 幹部名單 [{ name, role, state }]，只有創造者與隊長會向後台取得
     function adminGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -5937,24 +5935,19 @@
       }
     }
     function showLoginModal(desc) {
-      loginMode = 'officer';
       loginSetup = null;
       document.getElementById('adminNameInput').value = currentUserName || '';
       renderLoginModal(desc);
       document.getElementById('loginModal').style.display = 'flex';
     }
     function renderLoginModal(desc) {
-      const setup = loginMode === 'setup', creator = loginMode === 'creator';
-      document.getElementById('loginTitle').innerText = setup ? '🔐 設定自己的密碼' : (creator ? '🔐 創造者登入' : '🔐 幹部登入');
+      const setup = !!loginSetup;
+      document.getElementById('loginTitle').innerText = setup ? '🔐 設定自己的密碼' : '🔐 幹部登入';
       document.getElementById('loginDesc').innerText = desc || (setup ? `${loginSetup.name}，請設定只有自己知道的密碼（至少 6 個字），以後都用這組登入。`
-        : (creator ? '請輸入管理密碼' : '第一次登入，密碼請填收到的 6 碼設定碼'));
+        : '第一次登入，密碼請填收到的 6 碼設定碼');
       document.getElementById('loginStep1').style.display = setup ? 'none' : 'block';
       document.getElementById('loginStep2').style.display = setup ? 'block' : 'none';
-      document.getElementById('adminNameInput').style.display = creator ? 'none' : 'block';
-      document.getElementById('adminPwdInput').placeholder = creator ? '管理密碼' : '密碼';
       ['adminPwdInput', 'adminNewPwd1', 'adminNewPwd2'].forEach(id => { document.getElementById(id).value = ''; });
-      document.getElementById('loginSwitchBtn').style.display = setup ? 'none' : 'inline-block';
-      document.getElementById('loginSwitchBtn').innerText = creator ? '改用姓名登入' : '用管理密碼登入';
       showLoginError('');
       setLoginBusy(false);
     }
@@ -5966,11 +5959,7 @@
     function setLoginBusy(on) {
       const btn = document.getElementById('loginSubmitBtn');
       btn.disabled = on;
-      btn.innerText = on ? '確認中...' : (loginMode === 'setup' ? '設定並登入' : '登入');
-    }
-    function switchLoginMode() {
-      loginMode = loginMode === 'creator' ? 'officer' : 'creator';
-      renderLoginModal();
+      btn.innerText = on ? '確認中...' : (loginSetup ? '設定並登入' : '登入');
     }
     function closeAdminModal() {
       document.getElementById('loginModal').style.display = 'none';
@@ -5982,14 +5971,13 @@
       if (document.getElementById('loginSubmitBtn').disabled) return;
       const val = id => document.getElementById(id).value.trim();
       let action = 'officerLogin', params;
-      if (loginMode === 'setup') {
+      if (loginSetup) {
         if (val('adminNewPwd1').length < 6) return showLoginError('密碼至少要 6 個字');
         if (val('adminNewPwd1') !== val('adminNewPwd2')) return showLoginError('兩次輸入的密碼不一樣');
         action = 'officerSetPwd';
         params = { name: loginSetup.name, pwd: loginSetup.code, newPwd: val('adminNewPwd1') };
       } else {
-        params = { name: loginMode === 'creator' ? '' : val('adminNameInput'), pwd: val('adminPwdInput') };
-        if (loginMode === 'officer' && !params.name) return showLoginError('請輸入姓名');
+        params = { name: val('adminNameInput'), pwd: val('adminPwdInput') }; // 創造者只看密碼，姓名可以留空
         if (!params.pwd) return showLoginError('請輸入密碼');
       }
       showLoginError('');
@@ -6005,7 +5993,6 @@
       if (res.status !== 'success') return showLoginError(res.message || '登入失敗');
       if (res.needSet) {
         loginSetup = { name: res.name, code: params.pwd };
-        loginMode = 'setup';
         renderLoginModal();
         return;
       }

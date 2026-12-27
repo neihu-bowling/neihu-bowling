@@ -13,6 +13,8 @@
   const one=(a,b)=>{if(h.split(a).length!==2)throw Error('報名 APP 的程式有更新，測試版要一起更新（'+a.slice(0,24)+'）');h=h.replace(a,()=>b)};
   one('<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></'+'script>','<script>('+shim+')()</'+'script>');
   one('rtdb = firebase.database();','rtdb = window.__SIM.wrap(firebase.database());');
+  // 還沒上線的新功能：先在測試版套用；正式的報名 APP 有了以後就跳過
+  if(!h.includes('isCheckedInToday'))for(const[a,b]of [["    // ★ 執行取消席位 API\n    async function executeLeave(", "    // ★ 已報到的隊友不能自己請假：比賽當天 10:00 前，向記分表查詢是否已報到\n    //   記分表關閉連動或關閉此功能、讀不到資料、超過 3 秒沒回應時，一律照常可以請假\n    function checkinDateYmd(dayKey) {\n      const now = new Date();\n      if (now.getDay() !== (dayKey === 'mon' ? 1 : 4) || now.getHours() >= 10) return '';\n      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;\n    }\n    async function isCheckedInToday(dayKey, name) {\n      try {\n        const ymd = await checkinDateYmd(dayKey);\n        if (!ymd || !name || !rtdb || !isFirebaseReady) return false;\n        const key = String(name).trim().replace(/[.#$\\[\\]\\/]/g, '_');\n        const read = path => rtdb.ref(path).once('value').then(s => s.val());\n        const query = Promise.all([read('scores/set/lk'), read('scores/set/ng'), read(`scores/m/${ymd}/ci/${key}`)])\n          .then(([linked, guard, checkedIn]) => !!Number(linked) && guard !== 0 && !!checkedIn);\n        return await Promise.race([query, new Promise(resolve => setTimeout(() => resolve(false), 3000))]);\n      } catch (e) {\n        console.warn('Check-in query error:', e);\n        return false;\n      }\n    }\n\n    // ★ 執行取消席位 API\n    async function executeLeave("], ["      const targetDayKey = isMonDay ? 'mon' : 'thu';\n\n      // 檢查 PIN 碼 (若非本人且非管理者", "      const targetDayKey = isMonDay ? 'mon' : 'thu';\n\n      // ★ 已報到的隊友不能自己請假 (幹部不受限)\n      if (!isAdmin && await isCheckedInToday(targetDayKey, playerName)) {\n        isActionInProgress = false;\n        return showToast(`${currentUserName === playerName ? '您' : `【${playerName}】`}今天已報到，要取消請找現場幹部。`, 5000, false);\n      }\n\n      // 檢查 PIN 碼 (若非本人且非管理者"]])one(a,b);
   h=h.replace(/https:\/\/www\.gstatic\.com\/firebasejs\/10\.8\.0\/(firebase-(?:app|database|auth)-compat\.js)/g,'../score/$1');
   one('<title>','<title>測試版・');
   if(/firebase\.database\(\)(?!\))/.test(h))throw Error('報名 APP 有新的資料庫連線，測試版要一起更新');
@@ -30,7 +32,7 @@
   const no=async()=>{},RO=r=>new Proxy(r,{get:(t,k)=>['set','update','remove','setWithPriority','setPriority'].includes(k)?no:k==='push'?()=>Object.assign(Promise.resolve(),{key:'x',set:no}):k==='transaction'?async()=>({committed:false,snapshot:await t.once('value')}):k==='child'?p=>RO(t.child(p)):['ref','parent','root'].includes(k)?undefined:typeof t[k]==='function'?t[k].bind(t):t[k]});
   // 第一次：從真正的名單複製一份（只讀）
   let sd=null;const seed=()=>sd??=(async()=>{await signed();if((await DB.ref(B+'data').get()).val())return;const[d,c]=await Promise.all(['data','config'].map(p=>DB.ref(p).get()));await DB.ref(B+'data').transaction(v=>v||d.val());await DB.ref(B+'config').transaction(v=>v||c.val())})().catch(()=>{sd=null});
-  window.__SIM={wrap:db=>{DB=db;seed();return{ref:p=>{const t=top(p);if(SIM.includes(t))return db.ref(B+p);if(!t)throw Error('測試版不能使用整個資料庫');return RO(db.ref(p))}}}};
+  window.__SIM={wrap:db=>{DB=db;seed();return{ref:p=>{const t=top(p);if(SIM.includes(t))return db.ref(B+p);if(t==='scores')return RO(db.ref(p.replace(/^scores\//,'scores/sim/s/')));if(!t)throw Error('測試版不能使用整個資料庫');return RO(db.ref(p))}}}};
   const F=window.fetch.bind(window),J=o=>new Response(JSON.stringify(o),{headers:{'Content-Type':'application/json'}});
   window.fetch=async(u,o)=>{u=String(u?.url||u);if(!/script\.google/.test(u))return F(u,o);
    const q=new URL(u).searchParams;let a=q.get('action');if(!a&&o?.body instanceof URLSearchParams)a=o.body.get('action');
@@ -39,7 +41,9 @@
    if(a==='rotateLanes'||a==='compactLanes')return J({status:'error',message:'測試版沒有這個功能：'+(a==='rotateLanes'?'輪調請按記分頁的「當作報名 APP 輪道」':'向前排齊在後台執行，測試版不能用')});
    if(/^officer/.test(a||''))return J({status:'error',message:'測試版不能修改隊長、幹部和密碼'});
    return J({status:'success',message:'測試版：沒有送到後台'})};
-  addEventListener('DOMContentLoaded',()=>{const d=document.createElement('div');d.id='simbar';d.textContent='測試版：名單是複製的，怎麼改都不影響正式報名。不寄 LINE，隊員資料不能改。';d.style.cssText='position:sticky;top:0;z-index:99999;background:#facc15;color:#1f2937;font-weight:900;font-size:14px;line-height:1.5;padding:6px 10px;text-align:center;border-radius:6px;margin-bottom:6px';document.body.prepend(d);
+  // 平常日也能試：當作那一天就是比賽當天；按過「當作 10:00」或輪道以後，就是下週的報名
+  const mday=async k=>{const n=new Date(Date.now()+288e5),d=((k==='mon'?1:4)-n.getUTCDay()+7)%7,y=new Date(+n+d*864e5).toISOString().slice(0,10);if(!d&&n.getUTCHours()>=10)return'';const[c,a]=await Promise.all(['scores/sim/s/cut/'+y,B+'attendance/lists/'+y].map(p=>DB.ref(p).once('value')));return c.val()||a.val()?'':y};
+  addEventListener('DOMContentLoaded',()=>{if(window.checkinDateYmd)window.checkinDateYmd=mday;const d=document.createElement('div');d.id='simbar';d.textContent='測試版：名單是複製的，怎麼改都不影響正式報名。不寄 LINE，隊員資料不能改。';d.style.cssText='position:sticky;top:0;z-index:99999;background:#facc15;color:#1f2937;font-weight:900;font-size:14px;line-height:1.5;padding:6px 10px;text-align:center;border-radius:6px;margin-bottom:6px';document.body.prepend(d);
    const css=document.createElement('style');css.textContent='#teamBtn{display:none!important}';document.head.append(css)});
  }
 })();

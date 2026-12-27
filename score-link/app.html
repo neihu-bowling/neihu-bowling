@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-TW"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>報名 APP 測試版</title></head>
+<body style="font-family:sans-serif;padding:24px;font-size:18px">正在準備報名 APP 測試版…
+<script>
+// 報名 APP 測試版：每次打開都讀目前正式的報名 APP（../index.html），只換掉對外的部分：
+// 名單、設定、異動、候補 → 讀寫 scores/sim/app 的複製資料；隊員、尾牙、出席 → 只能讀，寫入一律不送出
+// 不連 LINE、不呼叫後台（只有幹部登入會確認密碼）、手機裡的記錄和正式版分開
+(async()=>{
+ const fail=m=>{document.body.textContent='報名 APP 測試版打不開：'+m+'。正式的報名 APP 不受影響，請把這行字告訴我。'};
+ try{
+  const res=await fetch('../index.html',{cache:'no-store'});if(!res.ok)throw Error('讀不到報名 APP');
+  let h=await res.text();
+  const one=(a,b)=>{if(h.split(a).length!==2)throw Error('報名 APP 的程式有更新，測試版要一起更新（'+a.slice(0,24)+'）');h=h.replace(a,()=>b)};
+  one('<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></'+'script>','<script>('+shim+')()</'+'script>');
+  one('rtdb = firebase.database();','rtdb = window.__SIM.wrap(firebase.database());');
+  h=h.replace(/https:\/\/www\.gstatic\.com\/firebasejs\/10\.8\.0\/(firebase-(?:app|database|auth)-compat\.js)/g,'../score/$1');
+  one('<title>','<title>測試版・');
+  if(/firebase\.database\(\)(?!\))/.test(h))throw Error('報名 APP 有新的資料庫連線，測試版要一起更新');
+  document.open();document.write(h);document.close();
+ }catch(e){fail(e.message)}
+ function shim(){
+  const B='scores/sim/app/',SIM=['data','config','lateChanges','adminChanges','waitlist'],REAL=window.localStorage,PX='sim_app_';
+  // 手機裡的記錄分開存；第一次先帶入目前的登入和姓名
+  if(!REAL.getItem(PX+'init')){REAL.setItem(PX+'init','1');['bowling_player_name','bowling_admin','bowling_admin_key','bowling_admin_role','bowling_admin_name','bowling_admin_rev','bowling_guide_font_size'].forEach(k=>{const v=REAL.getItem(k);if(v!==null)REAL.setItem(PX+k,v)})}
+  const S={getItem:k=>REAL.getItem(PX+k),setItem:(k,v)=>REAL.setItem(PX+k,v),removeItem:k=>REAL.removeItem(PX+k),clear(){},key:()=>null,length:0};
+  Object.defineProperty(window,'localStorage',{configurable:true,get:()=>S});
+  window.liff={init:async()=>{},isLoggedIn:()=>false,isInClient:()=>false,getAccessToken:()=>'',isApiAvailable:()=>false,getProfile:async()=>null};
+  let DB=null;const top=p=>String(p||'').split('/')[0],signed=()=>new Promise(r=>{const u=firebase.auth().onAuthStateChanged(x=>{if(x){u();r()}})});
+  // 只讀：寫入的動作都當作成功，但不送出
+  const no=async()=>{},RO=r=>new Proxy(r,{get:(t,k)=>['set','update','remove','setWithPriority','setPriority'].includes(k)?no:k==='push'?()=>Object.assign(Promise.resolve(),{key:'x',set:no}):k==='transaction'?async()=>({committed:false,snapshot:await t.once('value')}):k==='child'?p=>RO(t.child(p)):['ref','parent','root'].includes(k)?undefined:typeof t[k]==='function'?t[k].bind(t):t[k]});
+  // 第一次：從真正的名單複製一份（只讀）
+  let sd=null;const seed=()=>sd??=(async()=>{await signed();if((await DB.ref(B+'data').get()).val())return;const[d,c]=await Promise.all(['data','config'].map(p=>DB.ref(p).get()));await DB.ref(B+'data').transaction(v=>v||d.val());await DB.ref(B+'config').transaction(v=>v||c.val())})().catch(()=>{sd=null});
+  window.__SIM={wrap:db=>{DB=db;seed();return{ref:p=>{const t=top(p);if(SIM.includes(t))return db.ref(B+p);if(!t)throw Error('測試版不能使用整個資料庫');return RO(db.ref(p))}}}};
+  const F=window.fetch.bind(window),J=o=>new Response(JSON.stringify(o),{headers:{'Content-Type':'application/json'}});
+  window.fetch=async(u,o)=>{u=String(u?.url||u);if(!/script\.google/.test(u))return F(u,o);
+   const q=new URL(u).searchParams;let a=q.get('action');if(!a&&o?.body instanceof URLSearchParams)a=o.body.get('action');
+   if(['officerNames','officerPending','officerLogin','officerCheck'].includes(a))return F(u,o);
+   if(q.get('api')==='1'){await seed();const[d,c,m]=await Promise.all([B+'data',B+'config','members'].map(p=>DB.ref(p).get()));return J({status:'success',data:d.val()||{},config:c.val()||{},members:Object.values(m.val()||[]).filter(Boolean)})}
+   if(a==='rotateLanes'||a==='compactLanes')return J({status:'error',message:'測試版沒有這個功能：'+(a==='rotateLanes'?'輪調請按記分頁的「當作報名 APP 輪道」':'向前排齊在後台執行，測試版不能用')});
+   if(/^officer/.test(a||''))return J({status:'error',message:'測試版不能修改隊長、幹部和密碼'});
+   return J({status:'success',message:'測試版：沒有送到後台'})};
+  addEventListener('DOMContentLoaded',()=>{const d=document.createElement('div');d.id='simbar';d.textContent='測試版：名單是複製的，怎麼改都不影響正式報名。不寄 LINE，隊員資料不能改。';d.style.cssText='position:sticky;top:0;z-index:99999;background:#facc15;color:#1f2937;font-weight:900;font-size:14px;line-height:1.5;padding:6px 10px;text-align:center;border-radius:6px;margin-bottom:6px';document.body.prepend(d);
+   const css=document.createElement('style');css.textContent='#teamBtn{display:none!important}';document.head.append(css)});
+ }
+})();
+</script></body></html>

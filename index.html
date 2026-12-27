@@ -2033,7 +2033,7 @@
     let loginResolver = null;   // 等待登入完成的動作
     let loginSetup = null;      // 第一次登入、正在設定自己的密碼：{ name, code }
     let adminCheckBusy = false, adminCheckLast = 0, adminCheckTimer = null;
-    let officerList = null;     // 幹部名單 [{ name, role, state }]，只有創造者與隊長會向後台取得
+    let officerList = null;     // 幹部名單 [{ name, role, state }]，登入後向後台取得；只有創造者與隊長能修改
     function adminGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
     function adminSet(k, v) {
       try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {}
@@ -6008,7 +6008,7 @@
     // ==================== ★ 2026-12-27 身分管理 (創造者、隊長) ====================
     function officerOf(name) { return (officerList || []).find(o => o.name === name) || null; }
     function officerTag(name) {
-      const o = canManageOfficers() ? officerOf(name) : null;
+      const o = isAdmin ? officerOf(name) : null; // 創造者、隊長、幹部都看得到
       if (!o) return '';
       return `<div style="line-height:18px;"><span style="display:inline-block; padding:0 6px; border-radius:3px; font-size:12px; line-height:17px; font-weight:bold; ${o.role === 'captain' ? 'background:#b45309; color:#fff;' : 'background:#e0e7ff; color:#3730a3;'}">${ADMIN_ROLE_TEXT[o.role]}</span></div>`;
     }
@@ -6028,7 +6028,7 @@
       return null;
     }
     async function loadOfficerList() {
-      if (!canManageOfficers()) return;
+      if (!isAdmin) return;
       if (await officerManage('officerList', {})) refreshOfficerUI();
     }
     function refreshOfficerUI() {

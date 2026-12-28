@@ -136,7 +136,7 @@ tr.e td.lane{background:var(--g)}/* 橘底白字，和白底男藍女紅輪流�
 #ck td{font-size:var(--tf);line-height:1}#ck s,#ck u{font-size:calc(var(--tf)*.87)}#ck td i{font-size:calc(var(--tf)*.83)}#ck td em>*{font-size:var(--tf)}
 @media(min-width:701px) and (max-width:1200px){#ck{--tf:18px}}
 @media(max-width:700px){#bt td{font-size:22px}#bt td:first-child{font-size:12px;padding:0 2px 0 0}#bt td input{font-size:min(5.4vw,22px)}#bt td .nmz{font-size:min(calc(min(3.9vw,20px)*var(--nz,1.125)),calc((100vw - 92px)/var(--g5)/3 - 1px))}#bt .xA div{line-height:21px}#bt .xA td:not(:first-child):has(b){font-size:min(3.5vw,20px)}#bt .xA b{font-size:min(5.3vw,22px)}}
-/* 標會：全部不加粗，白色的字描邊 0.2（粉圓體只有一種粗細，中文用描邊加粗） */#bidsec *{font-weight:400!important}#bidsec #gm.err{font-weight:700!important}#ck .no div>i{font-size:18px}#bidsec :is(#evb,#bt :is(.xA,.xB,.xC) td:first-child,#bt button[aria-pressed=true],#ck th.on,#ck em>:is(.gA,.gB,.gC),.err){-webkit-text-stroke:.2px currentColor}@media(min-width:701px){#bidsec #evb{-webkit-text-stroke:0}}
+/* 標會：全部不加粗，白色的字描邊 0.2（粉圓體只有一種粗細，中文用描邊加粗） */#bidsec *{font-weight:400!important}#bidsec #gm.err{font-weight:700!important}#ck .no div>i{font-size:18px}#d3 #bm .cal input{font-size:28px;line-height:1;padding:0 0 4px!important}#bidsec :is(#evb,#bt :is(.xA,.xB,.xC) td:first-child,#bt button[aria-pressed=true],#ck th.on,#ck em>:is(.gA,.gB,.gC),.err){-webkit-text-stroke:.2px currentColor}@media(min-width:701px){#bidsec #evb{-webkit-text-stroke:0}}
 /* 正式版新增 */
 #w_b{max-width:9em;overflow:hidden;text-overflow:ellipsis}#g_d{width:min(440px,94vw)}#g_d label{display:block;font-size:18px;font-weight:700;margin:0 0 14px}#g_d :is(select,input){display:block;width:100%;height:50px;margin-top:6px;border:1px solid #8fa39c;border-radius:6px;background:#fff;font:inherit;font-size:20px;font-weight:400;padding:0 10px;text-align:left}#g_m,.badt{color:#c00000;font-weight:700;min-height:1.5em}
 #ld{position:fixed;inset:0;z-index:4;background:#fff;display:grid;place-items:center;font-size:24px;text-align:center;padding:20px;line-height:1.6}#ld[hidden]{display:none}
@@ -181,7 +181,7 @@ let ready=false,LN=[];
 // ===== 正式版資料：雲端（Firebase）＋這台電腦各存一份 =====
 // MODE：test＝只讀報名名單，修改都存在 scores/test；sim＝和「報名 APP 測試版」連動，用複製的名單；live＝正式
 // BASE：報名系統資料的位置（sim 用複製的那一份，不會動到真正的名單）
-const VER='連動 12/28-25',MODE='sim',TEST=MODE!=='live',SIM=MODE==='sim',LINK=MODE!=='test',ROOT={test:'scores/test',sim:'scores/sim/s',live:'scores'}[MODE],BASE=SIM?'scores/sim/app/':'',LS={test:'score_t_',sim:'score_s_',live:'score_'}[MODE],J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
+const VER='連動 12/28-26',MODE='sim',TEST=MODE!=='live',SIM=MODE==='sim',LINK=MODE!=='test',ROOT={test:'scores/test',sim:'scores/sim/s',live:'scores'}[MODE],BASE=SIM?'scores/sim/app/':'',LS={test:'score_t_',sim:'score_s_',live:'score_'}[MODE],J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
 const API='https://script.google.com/macros/s/AKfycbxsgDcINyj9LfuAEipn8J1YKPrTtBr0Bm1MPj29RRCeKuRb60ITretQ0PK2o4CL4XJV/exec';
 const FBC={apiKey:'AIzaSyAlUyBTmBcDBlYve5mlffHbfddtkvmseHA',authDomain:'neihu-bowling.firebaseapp.com',databaseURL:'https://neihu-bowling-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'neihu-bowling',appId:'1:174027473106:web:7ae77ce3063a20eb79ed0b'};
 const lget=k=>{try{return JP(localStorage.getItem(LS+k))}catch{return null}};

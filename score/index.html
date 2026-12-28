@@ -180,7 +180,7 @@ const $=i=>document.getElementById(i);
 let ready=false,LN=[];
 // ===== 正式版資料：雲端（Firebase）＋這台電腦各存一份 =====
 // TEST＝true：只讀報名名單，分數和名單的修改都存在 scores/test，不會動到報名系統
-const VER='12/28-27',TEST=true,ROOT=TEST?'scores/test':'scores',LS=TEST?'score_t_':'score_',J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
+const VER='12/28-28',TEST=true,ROOT=TEST?'scores/test':'scores',LS=TEST?'score_t_':'score_',J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
 const API='https://script.google.com/macros/s/AKfycbxsgDcINyj9LfuAEipn8J1YKPrTtBr0Bm1MPj29RRCeKuRb60ITretQ0PK2o4CL4XJV/exec';
 const FBC={apiKey:'AIzaSyAlUyBTmBcDBlYve5mlffHbfddtkvmseHA',authDomain:'neihu-bowling.firebaseapp.com',databaseURL:'https://neihu-bowling-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'neihu-bowling',appId:'1:174027473106:web:7ae77ce3063a20eb79ed0b'};
 const lget=k=>{try{return JP(localStorage.getItem(LS+k))}catch{return null}};
@@ -421,8 +421,7 @@ function fit(L){const W=$('b').clientWidth-12,H=$('b').clientHeight-12,em=cols()
  if(best.f<11){best={f:15,r:26,g:[L],c:1,pad:[]}}return best}
 // 閃爍的姓名（含 -1、+1）自動縮放：放得下就和其他姓名一樣大，放不下才縮到剛好
 // 姓名字體比原本放大多少（這台裝置記住）
-const nzr=k=>{let v='';try{v=localStorage.getItem('score_n'+k)||''}catch{}return k==='z'?(+v?v:'1.125'):v||'0'};
-const nzv=()=>{const z=+nzr('z'),k=+nzr('f'),j=k>0,S=document.body.style;S.setProperty('--nz',z);S.setProperty('--ns',k+'px');S.setProperty('--nff',j?'"Microsoft JhengHei","微軟正黑體",SHC,SHX,NotoTC,sans-serif':'inherit');return(f,r)=>Math.max(f,Math.min(f*z,r-1.4))};
+/* 姓名和記分表數字固定放大 1.25 成（HJ 12/28 選定） */const NZ=1.125,nzv=()=>(document.body.style.setProperty('--nz',NZ),(f,r)=>Math.max(f,Math.min(f*NZ,r-1.4)));
 // 姓名上下置中：量字的實際高度，把整欄移到格子正中間
 const ncen=()=>[['b','#b .col:not(.mo) td.nm:not(.sw)'],['rkt','#rkt td:nth-child(2)'],['bt','#bt td:has(>.nmz)'],['ck','#ck td>div']].forEach(([r,q])=>{const t=[...$(r).querySelectorAll(q)].filter(t=>t.offsetParent&&!t.style.zoom);if(!t.length)return;
  const s=t[0].firstChild,b=document.createElement('i'),D=devicePixelRatio||1;b.style.cssText='display:inline-block;width:0;height:0';t.forEach(t=>t.firstChild.style.transform='none');s.append(b);const f0=parseFloat(getComputedStyle(s).fontSize),k=(b.getBoundingClientRect().bottom-s.getBoundingClientRect().top)/f0;b.remove();const m=ink('國',getComputedStyle(s)),h=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2/f0;
@@ -890,11 +889,10 @@ let rdn=false;function reads(){if(rdn)return;rdn=true;
  fb.ref(`${ROOT}/idx`).on('value',s=>{IDX=s.val()||{};lput('ix',IDX);if(ready){reys();if($('y_d').open)ylist()}},()=>{})}
 // 測試列：試報到、時間、隔天
 const nraw=G=>G.flat().filter(Boolean).length,tsn=()=>{const e=$('tsn');if(!e||!NL)return;const d=RD[DN(NL.k)],t=twn(),z=n=>String(n).padStart(2,'0');e.textContent=`${ys().d} 報名系統 ${d?nraw(rawOf(d)):'讀取中'} 人・記分表 ${st.n} 人（${z(t.getUTCHours())}:${z(t.getUTCMinutes())}:${z(t.getUTCSeconds())} 更新）${st.rot?'　⚠️ 試用已輪道，名單不再跟著報名變動，按「照實際時間」恢復':''}`};
-const tsb=()=>{$('ts').hidden=!TEST;if(!TEST)return;const h=tsim===null?'照實際時間':tsim>=600?'當作 10:00':'當作 9:30';$('ts').innerHTML=`<b>測試版 ${VER}</b><span>名單會跟著報名系統變動，在這裡怎麼改都不會影響報名系統。目前：${tday?'當作隔天':h}</span><b id="tsn"></b><button data-t="0">照實際時間</button><button data-t="570">當作 9:30</button><button data-t="600">當作 10:00</button><button data-t="ci">全部報到</button><button data-t="mk">全部標會</button>${[['姓名大小','z',[['1','原尺寸'],['1.1','+1 成'],['1.125','+1.25 成'],['1.15','+1.5 成']]],['姓名字體','f',[['0','粉圓'],['0.2','正黑 0.2'],['0.4','正黑 0.4'],['0.6','正黑 0.6']]]].map(([h,k,L])=>`<span style="display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center">${h}${L.map(([v,n])=>`<button data-t="nz" data-k="${k}" data-v="${v}" aria-pressed="${nzr(k)===v}"${nzr(k)===v?' style="background:#7a4b00;color:#fff"':''}>${n}</button>`).join('')}</span>`).join('')}<button data-t="nx">當作隔天</button><button data-t="cl">清除這一場，重新複製名單</button>`;tsn()};
+const tsb=()=>{$('ts').hidden=!TEST;if(!TEST)return;const h=tsim===null?'照實際時間':tsim>=600?'當作 10:00':'當作 9:30';$('ts').innerHTML=`<b>測試版 ${VER}</b><span>名單會跟著報名系統變動，在這裡怎麼改都不會影響報名系統。目前：${tday?'當作隔天':h}</span><b id="tsn"></b><button data-t="0">照實際時間</button><button data-t="570">當作 9:30</button><button data-t="600">當作 10:00</button><button data-t="ci">全部報到</button><button data-t="mk">全部標會</button><button data-t="nx">當作隔天</button><button data-t="cl">清除這一場，重新複製名單</button>`;tsn()};
 new MutationObserver(()=>tsn()).observe($('hcn2'),{childList:true});
 $('ts').onclick=async e=>{const t=e.target.dataset.t;if(!t)return;
  if(t==='ci'){if(!live()||!ys().now)return;RS().forEach(p=>st.ci[p.id]=p.ci=true);draw();zchk()}
- else if(t==='nz'){try{localStorage.setItem('score_n'+e.target.dataset.k,e.target.dataset.v)}catch{}draw();rkdraw()}
  else if(t==='mk'){if(!yro()){RS().forEach(p=>{if(!p.mk)st.mk[p.id]=p.mk=st.items[0].id});draw()}}
  else if(t==='nx'){const k=(YS.find(x=>x.now)||ys()).k;sync();tday=dadd(k,1);IDX[k]??=J([today().n,st.n]);reys();const i=ys().id;M.keep();const id=yent(k,{}).id;st.sc=0;const m=M;await m.flush();ygo(id);void i}
  else if(t==='cl'){if(!online){warnMsg('要有網路才能清除。');return}if(!e.target.dataset.ok){e.target.dataset.ok=1;e.target.textContent='確定清除？再按一次';return}const x=ys(),k=x.k;M.detach();ldetach();ldel('m:'+k);ldel('l:'+k);M=null;NL=null;try{await fb.ref().update({[`${ROOT}/m/${k}`]:null,[`${ROOT}/idx/${k}`]:null,[`${ROOT}/list/${k}`]:null,[`${ROOT}/src/${k}`]:null,[`${ROOT}/keep`]:1})}catch{}delete IDX[k];tday=null;tsim=null;ycal();st.sc=0;ygo((YS.find(y=>y.k===k&&!y.past)||YS.find(y=>y.now)).id)}

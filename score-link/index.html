@@ -126,6 +126,10 @@ tr.e td.lane{background:var(--g)}/* 橘底白字，和白底男藍女紅輪流�
 .a4>i{position:absolute;left:0;right:0;top:calc(99.2mm - var(--up));height:0;border-top:.25mm dashed #000;transform:scaleY(.4)/* 約 0.1mm，瀏覽器的框線最細只到 0.26mm，所以再壓扁 */}.a4>i+i{top:calc(197.8mm - var(--up))}
 @page{size:A4 portrait;margin:0}
 @media print{html,body{height:auto!important;overflow:visible!important;background:#fff!important}html{scrollbar-gutter:auto!important}body>*:not(#prt){display:none!important}body #prt{display:block}#prt .a4{break-after:page;height:296.9mm}#prt .a4:last-child{break-after:auto}}
+/* 手機直拿：標會畫面排成手機的寬度，電腦不變 */@media(max-width:700px){#d3{padding-inline:8px!important}#d3>.row:first-child{height:auto!important;padding-top:8px}#d3 #hcn2{flex:1;width:auto;height:auto;grid-template:34px 34px/1fr 1fr;grid-auto-flow:row;gap:0 28px;padding:3px 18px}#d3 #hcn2 span{line-height:34px;font-size:18px;justify-content:flex-start}#d3 #hcn2 b{margin-left:auto}
+#d3 #bm{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 6px;margin-top:12px;align-items:center}#bm #fee{grid-column:1/-1}#bm label{display:grid;grid-template-columns:1fr auto;gap:0 3px;align-items:end;margin:0;min-width:0}#bm label>.mt:first-child{grid-column:1/-1;text-align:center;font-size:18px;padding-bottom:20px}#bm label>.mt:last-child{line-height:44px}#bm .cal{margin:0;display:block;min-width:0}#bm .cal small{left:0;right:0}#bm .cal input{width:100%;box-sizing:border-box}#bm #at{grid-column:2/-1;white-space:normal}
+#bt th:first-child{width:96px}#bt td:first-child{font-size:15px;padding:0 1px;white-space:nowrap}#bt td{padding:0 2px}#bt td input{width:100%;box-sizing:border-box;padding-inline:0;text-align:center}#bt th{padding:0 1px}#bt button{font-size:min(3.6vw,18px)}#bt tr:not(:first-child) td:has(.m,.w):not(:first-child){font-size:min(3.9vw,20px);line-height:1.3}#bt .xA div{white-space:normal;line-height:21px}#bt .xA td:not(:first-child):has(b){font-size:min(3.5vw,20px)}#bt .xA b{display:block;font-size:min(4.8vw,20px)}#bt::after{left:calc(96px + (100% - 96px)*var(--k)/var(--g5) - 2px);width:calc((100% - 96px)/var(--g5) + 4px)}
+#ck::after,#ck th:not(.on):not(:first-child),#ck td:empty{display:none}#ck th:first-child{width:44px}#ck td{font-size:20px;padding:0 10px}#ck s,#ck u,#ck td i{font-size:17px}#ck td em>*{font-size:19px}}
 /* 正式版新增 */
 #w_b{max-width:9em;overflow:hidden;text-overflow:ellipsis}#g_d{width:min(440px,94vw)}#g_d label{display:block;font-size:18px;font-weight:700;margin:0 0 14px}#g_d :is(select,input){display:block;width:100%;height:50px;margin-top:6px;border:1px solid #8fa39c;border-radius:6px;background:#fff;font:inherit;font-size:20px;font-weight:400;padding:0 10px;text-align:left}#g_m,.badt{color:#c00000;font-weight:700;min-height:1.5em}
 #ld{position:fixed;inset:0;z-index:4;background:#fff;display:grid;place-items:center;font-size:24px;text-align:center;padding:20px;line-height:1.6}#ld[hidden]{display:none}
@@ -170,7 +174,7 @@ let ready=false,LN=[];
 // ===== 正式版資料：雲端（Firebase）＋這台電腦各存一份 =====
 // MODE：test＝只讀報名名單，修改都存在 scores/test；sim＝和「報名 APP 測試版」連動，用複製的名單；live＝正式
 // BASE：報名系統資料的位置（sim 用複製的那一份，不會動到真正的名單）
-const VER='連動 12/28-2',MODE='sim',TEST=MODE!=='live',SIM=MODE==='sim',LINK=MODE!=='test',ROOT={test:'scores/test',sim:'scores/sim/s',live:'scores'}[MODE],BASE=SIM?'scores/sim/app/':'',LS={test:'score_t_',sim:'score_s_',live:'score_'}[MODE],J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
+const VER='連動 12/28-3',MODE='sim',TEST=MODE!=='live',SIM=MODE==='sim',LINK=MODE!=='test',ROOT={test:'scores/test',sim:'scores/sim/s',live:'scores'}[MODE],BASE=SIM?'scores/sim/app/':'',LS={test:'score_t_',sim:'score_s_',live:'score_'}[MODE],J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
 const API='https://script.google.com/macros/s/AKfycbxsgDcINyj9LfuAEipn8J1YKPrTtBr0Bm1MPj29RRCeKuRb60ITretQ0PK2o4CL4XJV/exec';
 const FBC={apiKey:'AIzaSyAlUyBTmBcDBlYve5mlffHbfddtkvmseHA',authDomain:'neihu-bowling.firebaseapp.com',databaseURL:'https://neihu-bowling-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'neihu-bowling',appId:'1:174027473106:web:7ae77ce3063a20eb79ed0b'};
 const lget=k=>{try{return JP(localStorage.getItem(LS+k))}catch{return null}};
@@ -635,7 +639,7 @@ $('lb_1').onclick=()=>{$('lb').focus();lgo(1)};$('lb_2').onclick=()=>{$('lb').fo
 document.addEventListener('keydown',e=>{if(!$('lb').open||$('r_d').open)return;if(e.key==='Escape'){e.preventDefault();if(!lrun)$('lb').close();return}if(e.key!=='Enter'&&e.key!==' '||e.target===$('lb_x'))return;e.preventDefault();if(!e.repeat&&!lrun&&lstate()<3)lgo(lstate())});
 $('lb').oncancel=e=>{if(lrun)e.preventDefault()};
 $('lb').onclose=()=>{if(lrun){lrun=0;if(lb.done)lset1(lb.win,1);else lb=null}if(lfull&&document.fullscreenElement)document.exitFullscreen();lfull=false;draw()};
-addEventListener('resize',llay);
+addEventListener('resize',llay);addEventListener('resize',()=>midBid());
 // 紅字：小計、總分（含加分）平均每局 200 分以上，門檻＝200 × 局數
 // 淡紫底標還沒報到的人（取消報到也會變回淡紫）：只在今天的比賽、輪道前
 function calc(){if(!rx&&ready&&!yro()&&lotted()&&st.lot.s!==lsig()){lclr();warnMsg('名次有變動，抽籤結果已清除，必須重抽。')}yb();const A=RS(),un=!!ys().now&&!st.rot,nn=un?A.filter(p=>!p.ci).length:0,CI=live()?A.filter(p=>p.ci):A,f=CI.filter(p=>p.w).length;const hc=[['','參賽',CI.length],['','標會',A.filter(p=>p.mk).length],['m','男生',CI.length-f],['w','女生',f],...(nn?[['u','未報到',nn]]:[])].map(([c,l,n])=>`<span class="${c}">${l}${c==='u'?'':'：'}<b>${n} 人</b></span>`);$('hcnt').innerHTML=hc.slice(4).join('');$('hcn2').innerHTML=hc.slice(0,4).join('').replaceAll(' 人</b>','</b>&nbsp;人');const R=[...A].sort(cmp),N=nwin();
@@ -746,7 +750,7 @@ const mid=(t,box)=>{const b=document.createElement('i');t.style.transform='';b.s
  t.style.transform=`translateY(${(w.top+w.height/2-(base-(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)).toFixed(2)}px)`};
 const midText=()=>mid($('evt'),$('evt').parentNode);
 // 標會金額那一行：文字和數字都對齊輸入框的正中間
-const midBid=()=>{const b=$('bm');if(!b.offsetParent)return;b.querySelectorAll('.mt').forEach(t=>mid(t,t.closest('button')||$('am0')));
+const midBid=()=>{const b=$('bm'),a=$('am0');if(!b.offsetParent||!a)return;const c=e=>{const r=e.getBoundingClientRect();return r.top+r.height/2};b.querySelectorAll('.mt').forEach(t=>{t.style.transform='';const u=t.closest('button'),l=t.closest('label')?.querySelector('input');if(u)mid(t,u);else{const x=[a,l].find(x=>x&&Math.abs(c(t)-c(x))<24);if(x)mid(t,x)}});
  [0,1,2].forEach(i=>{const o=$('am'+i);if(!o)return;const c=getComputedStyle(o),m=ink(o.value||'0',c),q=document.createElement('span');q.style.cssText=`position:absolute;left:0;top:0;visibility:hidden;font:${c.font};line-height:${c.lineHeight}`;q.innerHTML='0<i style="display:inline-block;width:0;height:0"></i>';o.parentNode.append(q);const w=q.getBoundingClientRect(),d=q.lastChild.getBoundingClientRect().bottom-w.top-w.height/2-(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;q.remove();o.style.padding=`${Math.max(0,-2*d).toFixed(2)}px 4px ${Math.max(0,2*d).toFixed(2)}px`})};
 document.fonts?.addEventListener('loadingdone',()=>{midText();midBid();zfit();const e=$('er');if(e?.offsetParent){e.style.height='0';e.style.height=e.scrollHeight+4+'px'}});
 // 今天的賽事決定標題、局數和標會金額

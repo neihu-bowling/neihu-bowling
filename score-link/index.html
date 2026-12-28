@@ -184,7 +184,7 @@ let ready=false,LN=[];
 // ===== 正式版資料：雲端（Firebase）＋這台電腦各存一份 =====
 // MODE：test＝只讀報名名單，修改都存在 scores/test；sim＝和「報名 APP 測試版」連動，用複製的名單；live＝正式
 // BASE：報名系統資料的位置（sim 用複製的那一份，不會動到真正的名單）
-const VER='連動 12/28-31',MODE='sim',TEST=MODE!=='live',SIM=MODE==='sim',LINK=MODE!=='test',ROOT={test:'scores/test',sim:'scores/sim/s',live:'scores'}[MODE],BASE=SIM?'scores/sim/app/':'',LS={test:'score_t_',sim:'score_s_',live:'score_'}[MODE],J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
+const VER='連動 12/29-1',MODE='sim',TEST=MODE!=='live',SIM=MODE==='sim',LINK=MODE!=='test',ROOT={test:'scores/test',sim:'scores/sim/s',live:'scores'}[MODE],BASE=SIM?'scores/sim/app/':'',LS={test:'score_t_',sim:'score_s_',live:'score_'}[MODE],J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
 const API='https://script.google.com/macros/s/AKfycbxsgDcINyj9LfuAEipn8J1YKPrTtBr0Bm1MPj29RRCeKuRb60ITretQ0PK2o4CL4XJV/exec';
 const FBC={apiKey:'AIzaSyAlUyBTmBcDBlYve5mlffHbfddtkvmseHA',authDomain:'neihu-bowling.firebaseapp.com',databaseURL:'https://neihu-bowling-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'neihu-bowling',appId:'1:174027473106:web:7ae77ce3063a20eb79ed0b'};
 const lget=k=>{try{return JP(localStorage.getItem(LS+k))}catch{return null}};
@@ -519,7 +519,7 @@ function draw(){if(mob()){const fo=document.activeElement?.id||'';mdraw(lanesG()
   const gi=k=>`<td><input id="s${p.id}-${k}" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="${p.nm} 第${k+1}局" value="${p.g[k]}"></td>`,s=x=>`<td class="sub" id="u${p.id}-${x}"></td>`;
   return`<tr${q?'':' class="a"'}>${ln(q)}<td id="k${p.id}">${p.code}</td><td id="m${p.id}" class="nm ${p.w?'w':'m'}${tk.has(p.id)?' sw':inn.has(p.id)?' bl':''}">${tk.has(p.id)?`<span class="${tk.get(p.id).w?'w':'m'}">${tk.get(p.id).nm}-1</span><span>${p.nm}+1</span>`:`<span class="nx">${p.nm+(inn.has(p.id)?'+1':'')}</span>`}</td>${Gs().map(k=>gi(k)+(k===Math.min(3,st.G)-1?s(0):k===st.G-1?s(1):'')).join('')}${bcell(p)}<td class="tot" id="t${p.id}"></td><td class="rk" id="r${p.id}"></td></tr>`}).join('')}).join('')+'</table></div>').join('');
  zfit();calc();if(/^(s\d+-\d|b\d+)$/.test(fo)&&$(fo)){const e=$(fo);e.focus();e.setSelectionRange(e.value.length,e.value.length)}
- if(!$('msg').classList.contains('w'))$('msg').textContent=`${st.n} 人，${L.length} 組球道。輸入滿 3 位數會跳到下一位；兩位數請按 Enter。`}
+ if(!$('msg').classList.contains('w'))$('msg').textContent=`${st.n} 人，${L.length} 組球道。輸入分數後按 Enter 跳到下一位。`}
 // 紅底名次＝所選賽事、參賽人數在名次獎金表裡的名額（有獎金的格數）
 const nwin=()=>{const e=today();return(e.t[tier(e,st.n)]?.p||[]).filter(x=>+x>0).length};
 // ===== 排名與獎金：照 Excel「名次」工作表 =====
@@ -671,7 +671,7 @@ function calc(){if(!rx&&ready&&!yro()&&lotted()&&st.lot.s!==lsig()){lclr();warnM
   const t=tot(p),r=t?R.findIndex(q=>cmp(q,p)===0)+1:'';$('t'+p.id).textContent=t||'';$('r'+p.id).textContent=r;$('r'+p.id).classList.toggle('top',!!r&&r<=N)});bidLive();ynote();rkdraw()}
 function move(el,dr,dc){const o=lanes().filter(l=>!mob()||l.x===ml).flatMap(l=>l.p.map(p=>p.id)),[a,k]=el.id.slice(1).split('-').map(Number),x=$(`s${o[(o.indexOf(a)+dr+o.length)%o.length]}-${Math.min(st.G-1,Math.max(0,k+dc))}`);x.focus();x.select()}
 $('b').addEventListener('input',e=>{const el=e.target;if(el.dataset.b){el.value=el.value.replace(/\D/g,'');const p=P[el.dataset.b-1];if(+el.value>200){el.value='';warnMsg('加分最高 200 分，請重新輸入。')}st.bn[p.id]=p.bonus=+el.value||0;calc();return}el.value=el.value.replace(/\D/g,'');if(+el.value>300){el.value='';warnMsg('單局最高 300 分，請重新輸入。')}
- const[a,k]=el.id.slice(1).split('-').map(Number);P[a-1].g[k]=el.value===''?'':+el.value;st.ed[a+'-'+k]=P[a-1].g[k];calc();if(el.value.length===3)move(el,1,0)});
+ const[a,k]=el.id.slice(1).split('-').map(Number);P[a-1].g[k]=el.value===''?'':+el.value;st.ed[a+'-'+k]=P[a-1].g[k];calc();if(el.value.length===3&&matchMedia('(max-width:700px)').matches)move(el,1,0)})/* 電腦：按 Enter 才跳下一位（HJ 12/29），避免誤按；手機的數字鍵盤沒有 Enter，維持滿 3 位數自動跳 */;
 $('b').addEventListener('keydown',e=>{if(e.target.dataset.b){if(e.key==='Enter')e.target.blur();if(lotted()&&/^\d$|Backspace|Delete/.test(e.key)){e.preventDefault();const i=e.target.id;rask('改了加分',()=>{calc();$(i)?.focus()})}return}const d={Enter:[1,0],ArrowDown:[1,0],ArrowUp:[-1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[e.key];if(d&&e.target.id[0]==='s'){e.preventDefault();move(e.target,...d)}});
 $('b').addEventListener('focusin',e=>e.target.select?.());$('b').addEventListener('keydown',e=>{if(!yro()&&lotted()&&e.target.id[0]==='s'&&(/^\d$/.test(e.key)&&!e.ctrlKey||['Backspace','Delete'].includes(e.key))){e.preventDefault();const i=e.target.id;rask('改了分數',()=>{calc();$(i).focus();$(i).select()},()=>$(i).focus())}});
 $('b').addEventListener('click',e=>{if(e.target.id[0]==='s'&&lotted()&&!yro())warnMsg('已經抽籤，不能改分數。改了分數就必須重抽。')});

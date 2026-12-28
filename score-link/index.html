@@ -136,6 +136,8 @@ tr.e td.lane{background:var(--g)}/* 橘底白字，和白底男藍女紅輪流�
 #ck td{font-size:var(--tf);line-height:1}#ck s,#ck u{font-size:calc(var(--tf)*.87)}#ck td i{font-size:calc(var(--tf)*.83)}#ck td em>*{font-size:var(--tf)}
 @media(min-width:701px) and (max-width:1200px){#ck{--tf:18px}}
 @media(max-width:700px){#bt td{font-size:22px}#bt td:first-child{font-size:12px;padding:0 2px 0 0}#bt td input{font-size:min(5.4vw,22px)}#bt td .nmz{font-size:min(calc(min(3.9vw,20px)*var(--nz,1.125)),calc((100vw - 92px)/var(--g5)/3 - 1px))}#bt .xA div{line-height:21px}#bt .xA td:not(:first-child):has(b){font-size:min(3.5vw,20px)}#bt .xA b{font-size:min(5.3vw,22px)}}
+/* 記分表排列 */#ly_w{border-top:1px solid var(--line);margin-top:16px;padding-top:14px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;font-size:18px}#ly_w>b{font-size:20px}#ly_w p{flex-basis:100%;margin:0}#ly_s{font-weight:700}#ly_w select{height:44px;border:1px solid #8fa39c;border-radius:6px;background:#fff;color:var(--ink);font:inherit;font-size:20px;padding:0 8px;margin-left:8px}#ly_w select:disabled{opacity:.5}#ly_a{margin-left:auto}@media(max-width:700px){#ly_w{display:none}}
+/* 超過一頁：標題列固定在上面 */#b.sc{overflow-y:scroll;padding-top:0;scroll-padding-top:calc(var(--r)*1.2)}#b.sc th{position:sticky;top:0;z-index:2;box-shadow:0 1px 0 var(--g),0 -4px 0 #dfeae6}
 /* 記分表的數字：和姓名一樣大，跟著姓名大小的成數 */#b .col:not(.mo) td:not(.lane):not(.nm):not(.gh){font-size:var(--nf,1em);line-height:1}#b .col:not(.mo) td input{box-sizing:border-box;padding-bottom:.7px}#b .col.mo td:not(.lane):not(.nm):not(.gh),#b .col.mo td input{font-size:calc(4.6vw*var(--nz,1.125))}
 /* 標會：全部不加粗，白色的字描邊 0.2（粉圓體只有一種粗細，中文用描邊加粗） */#bidsec *{font-weight:400!important}#bidsec #gm.err{font-weight:700!important}#ck .no div>i{font-size:18px}#d3 #bm .cal input{font-size:25px;line-height:1;padding:0 0 4px!important}#bidsec :is(#evb,#bt :is(.xA,.xB,.xC) td:first-child,#bt button[aria-pressed=true],#ck th.on,#ck em>:is(.gA,.gB,.gC),.err){-webkit-text-stroke:.2px currentColor}@media(min-width:701px){#bidsec #evb{-webkit-text-stroke:0}}
 /* 正式版新增 */
@@ -160,7 +162,7 @@ header{padding:8px 10px;gap:8px}#rkb{flex:1 1 100%;order:2}#rkb .qB,#rkb .qC{fon
 <section id="bidsec"><dialog id="d3" class="big" open aria-label="標會"><div class="row"><b id="evb"></b><div id="hcn2" aria-label="今天人數"></div><span id="bs"></span></div><div class="row" id="bm"></div><div class="scroll" id="bt"></div>
 <div class="row"><b id="ct"></b><span>依該局分數由高到低</span></div><div id="ck"></div><div class="end" style="margin-top:14px"></div></dialog></section>
 <dialog id="dl" class="big" aria-labelledby="dt"><div class="tabs"><h2 id="dt">設定</h2><button id="tb0" aria-pressed="true">球道設定</button><button id="tb1" aria-pressed="false">賽事設定</button><button id="tb2" aria-pressed="false">修改紀錄</button><button id="ok">完成</button></div><div id="p0"><p>點選球館今天給的球道，深綠色是開放。不連續也可以。</p><div class="row"><label>球館總道數<input id="tl" type="number" min="2" max="64" step="2"></label></div><div id="ln"></div><div id="lk_w" hidden><label><input type="checkbox" id="lk"> 和報名系統連動</label><span id="lk_s"></span></div><div id="ng_w" class="lkw" hidden><label><input type="checkbox" id="ng"> 已報到的人不能自己請假</label><span id="ng_s"></span></div><p id="lm" role="status"></p>
-<div class="end"><button id="all">全部開放</button><button id="auto">照報名 APP 的球道</button></div></div><div id="p1" hidden></div><div id="p2" hidden><div id="sl"></div></div></dialog>
+<div class="end"><button id="all">全部開放</button><button id="auto">照報名 APP 的球道</button></div><div id="ly_w"><b>記分表排列</b><label>排數<select id="ly_c"><option value="0">自動</option><option value="1">1 排</option><option value="2">2 排</option><option value="3">3 排</option><option value="4">4 排</option><option value="5">5 排</option><option value="6">6 排</option></select></label><label>每排列數<input id="ly_r" type="number" inputmode="numeric" min="8" max="100" placeholder="自動"></label><label>超過一頁<select id="ly_o"><option value="0">不可以</option><option value="1">可以，往下捲動</option></select></label><button id="ly_a">全部改回自動</button><p id="ly_s" role="status"></p><p>只影響這台電腦。每排列數空白就是自動；要先填列數，才能選超過一頁。</p></div></div><div id="p1" hidden></div><div id="p2" hidden><div id="sl"></div></div></dialog>
 <div id="y_n" role="status" hidden></div>
 <div id="y_w" role="status"></div><dialog id="y_d" aria-labelledby="y_h"><div class="t"><h2 id="y_h">選擇比賽</h2><button id="y_1" aria-pressed="true">最近場次</button><button id="y_2" aria-pressed="false">歷史場次</button><button id="y_x" class="okb">完成</button></div><div id="y_l"></div><div id="y_g" hidden></div><p id="y_s" role="status"></p><div id="y_e"></div></dialog>
 <dialog id="d2" aria-labelledby="mn"><div class="nr"><h2 id="mn"></h2><button id="z_m">移動／換位</button><button id="z_d">刪除</button><button id="ok2" class="okb">完成</button></div><p id="y_c" role="status"></p><div id="mk"></div></dialog>
@@ -182,7 +184,7 @@ let ready=false,LN=[];
 // ===== 正式版資料：雲端（Firebase）＋這台電腦各存一份 =====
 // MODE：test＝只讀報名名單，修改都存在 scores/test；sim＝和「報名 APP 測試版」連動，用複製的名單；live＝正式
 // BASE：報名系統資料的位置（sim 用複製的那一份，不會動到真正的名單）
-const VER='連動 12/28-29',MODE='sim',TEST=MODE!=='live',SIM=MODE==='sim',LINK=MODE!=='test',ROOT={test:'scores/test',sim:'scores/sim/s',live:'scores'}[MODE],BASE=SIM?'scores/sim/app/':'',LS={test:'score_t_',sim:'score_s_',live:'score_'}[MODE],J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
+const VER='連動 12/28-30',MODE='sim',TEST=MODE!=='live',SIM=MODE==='sim',LINK=MODE!=='test',ROOT={test:'scores/test',sim:'scores/sim/s',live:'scores'}[MODE],BASE=SIM?'scores/sim/app/':'',LS={test:'score_t_',sim:'score_s_',live:'score_'}[MODE],J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
 const API='https://script.google.com/macros/s/AKfycbxsgDcINyj9LfuAEipn8J1YKPrTtBr0Bm1MPj29RRCeKuRb60ITretQ0PK2o4CL4XJV/exec';
 const FBC={apiKey:'AIzaSyAlUyBTmBcDBlYve5mlffHbfddtkvmseHA',authDomain:'neihu-bowling.firebaseapp.com',databaseURL:'https://neihu-bowling-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'neihu-bowling',appId:'1:174027473106:web:7ae77ce3063a20eb79ed0b'};
 const lget=k=>{try{return JP(localStorage.getItem(LS+k))}catch{return null}};
@@ -478,18 +480,23 @@ function bids(A,draw,G,dc={},S=RULE){const wins=A.map(()=>0),out=[];
   const c0=cut(bs,dc[k]??S.c),low=bv.filter(x=>x<=c0),cs=low.length?Math.max(...low):bv.length?Math.min(...bv):0,cn=cb.map((x,i)=>x!==null&&x===cs?i:-1).filter(i=>i>=0);
   out.push({w:[...wins],a,an,b0,b:bs,bn,c0:bv.length?c0:0,c:cs,cn,adj});top.forEach(i=>wins[i]++)}
  return out}
-// 試 1～6 欄，選字最大的一種
-function fit(L){const W=$('b').clientWidth-12,H=$('b').clientHeight-12,em=cols().reduce((a,c)=>a+c[1],0);let best;
- const lay=g=>{const c=g.length;
-  // 對齊時，同一排的球道都留到該排最多的人數，至少 3 列才放得下直排道次
+// 記分表排列（這台電腦記住）：c 排數、r 每排列數、o 可以超過一頁；0＝自動
+const LYK='score_lay',LY=(()=>{let d={};try{d=JSON.parse(localStorage.getItem(LYK))||{}}catch{}const n=(x,a,b)=>+x>=a&&+x<=b?Math.round(+x):0;return{c:n(d.c,1,6),r:n(d.r,8,100),o:!!d.o}})();
+// 自動：試 1～6 排，選字最大的一種；同一組球道不會拆到兩排
+function fit(L){const B=$('b');B.classList.remove('sc');const em=cols().reduce((a,c)=>a+c[1],0);
+ const lay=(c,cap)=>{const W=B.clientWidth-12,H=B.clientHeight-12,g=[];for(let i=0,k=0;i<c;i++){const m=Math.floor(L.length/c)+(i<L.length%c?1:0);g.push(L.slice(k,k+m));k+=m}
+  // 對齊時，同一橫排的球道都留到最多的人數，至少 3 列才放得下直排道次
   const pad=[...Array(Math.max(...g.map(x=>x.length)))].map((_,j)=>Math.max(3,...g.map(x=>x[j]?.h||0)));
-  const rows=Math.max(...g.map(x=>x.reduce((a,l,j)=>a+Math.max(l.h,pad[j]),1))),h=(H-4-2*pad.length)/rows,w=(W-6*(c-1))/c,f=Math.min(w/em,h/1.3,40);
-  return{f,r:Math.min(h,f*2),g,c,pad}};
- // 橫式、96 人以下、只開 1~24 道：固定左欄 1~12 道、右欄 13~24 道（螢幕太矮、字會小於 9 點時才自動選欄數）
- if(st.n<=96&&innerWidth>innerHeight&&L.every(l=>l.x<12)){const g=[L.filter(l=>l.x<6),L.filter(l=>l.x>5)];if(g[0].length&&g[1].length){const o=lay(g);if(o.f>=9)return o}}
- for(let c=1;c<=6;c++){const per=Math.ceil(L.length/c),g=[];for(let i=0;i<L.length;i+=per)g.push(L.slice(i,i+per));if(g.length!==c)continue;
-  const o=lay(g);if(!best||o.f>best.f)best=o}
- if(best.f<11){best={f:15,r:26,g:[L],c:1,pad:[]}}return best}
+  const need=Math.max(...g.map(x=>x.reduce((a,l,j)=>a+Math.max(l.h,pad[j]),0))),q=LY.r?cap?LY.r:Math.max(LY.r,need):need,h=(H-4-2*pad.length)/(q+1),w=(W-6*(c-1))/c,f=Math.min(w/em,h/1.3,40),r=Math.min(h,f*2);
+  return{f,r,g,c,pad,need,q:Math.floor((H-4-2*pad.length)/r+.01)-1}};
+ const go=cap=>{if(LY.c)return lay(Math.min(LY.c,Math.max(1,L.length)),cap);let b;for(let c=1;c<=Math.min(6,Math.max(1,L.length));c++){const o=lay(c,cap);if(!b||o.f>b.f)b=o}return b};
+ let b=go(LY.r&&LY.o);if(LY.r&&LY.o&&b.need>b.q){B.classList.add('sc');b=go(true)}
+ // 視窗太小、字會小於 9 點：排成一排、往下捲（自己指定排列時照指定）
+ if(b.f<9&&!LY.c&&!LY.r){b=lay(1);Object.assign(b,{f:15,r:26,mw:1})}
+ return LY.now=b}
+const lyui=()=>{$('ly_c').value=LY.c;if(document.activeElement!==$('ly_r'))$('ly_r').value=LY.r||'';$('ly_o').value=+LY.o;$('ly_o').disabled=!LY.r;const b=LY.now;if(!b)return;const m=b.need>b.q;
+ $('ly_s').textContent=`現在排成 ${b.c} 排，每排最多 ${b.need} 列，一個畫面放得下 ${b.q} 列，字的大小約 ${b.f.toFixed(1)}。`+(m?'超過一頁，要往下捲動。':'')+(LY.c>b.c?`開放的球道只夠排 ${b.c} 排。`:'')+(LY.r&&!LY.o&&LY.r<b.need?`${LY.r} 列放不下全部的人，已經自動加到 ${b.need} 列。`:'')+(!m&&b.f<11?'⚠️ 字太小，建議改回自動，或讓它超過一頁。':'')};
+const lyset=()=>{try{localStorage.setItem(LYK,JSON.stringify({c:LY.c,r:LY.r,o:LY.o}))}catch{}if(!$('b').hidden)draw();lyui()};
 // 閃爍的姓名（含 -1、+1）自動縮放：放得下就和其他姓名一樣大，放不下才縮到剛好
 // 姓名字體比原本放大多少（這台裝置記住）
 /* 姓名和記分表數字固定放大 1.25 成（HJ 12/28 選定） */const NZ=1.125,nzv=()=>(document.body.style.setProperty('--nz',NZ),(f,r)=>Math.max(f,Math.min(f*NZ,r-1.4)));
@@ -507,8 +514,8 @@ function mdraw(L){const O=L.filter(l=>l.p.length||Object.keys(l.gh).length),A=O.
  nzv();$('b').style.cssText='';$('b').innerHTML=`<div class="col mo"><table style="font-size:18px"><colgroup><col style="width:21%">${Gs().map(()=>`<col style="width:${58/st.G}%">`).join('')}<col style="width:13%"><col style="width:8%"></colgroup><tr><th>${l.l} 道</th>${Gs().map(k=>`<th>${k+1}</th>`).join('')}<th>總分</th><th>名</th></tr>${[...Array(8)].map((_,q)=>{const p=l.q[q];return p?`<tr><td id="m${p.id}" class="nm ${p.w?'w':'m'}"${p.nm.length>3?` style="--n:${p.nm.length}"`:''}>${p.nm}<small id="k${p.id}">${p.code||'客人'}　加 ${p.bonus}</small></td>${Gs().map(k=>`<td><input id="s${p.id}-${k}" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="${p.nm} 第${k+1}局" value="${p.g[k]}"></td>`).join('')}<td class="tot" id="t${p.id}"></td><td class="rk" id="r${p.id}"></td></tr>`:e?'':`<tr class="e"><td class="ad" colspan="${st.G+3}" data-z="${l.x}-${q}">第 ${q+1} 位　＋ 加人</td></tr>`}).join('')}</table></div>`}
 $('mb').onclick=e=>{const b=e.target.closest('button');if(!b)return;ml=+b.dataset.x;mu=true;document.activeElement?.blur();draw()};mqm.addEventListener('change',()=>draw());
 function draw(){if(mob()){const fo=document.activeElement?.id||'';mdraw(lanesG());calc();if(/^s\d+-\d$/.test(fo)&&$(fo)&&document.activeElement.id!==fo){const e=$(fo);e.focus();e.setSelectionRange(e.value.length,e.value.length)}return}const fo=document.activeElement?.id||'',L=lanesG(),Z0=zpend(),inn=new Set(Z0.filter(x=>x[1]>0).map(x=>x[0])),tk=new Map([...zpair(Z0)].map(([id,y])=>[id,P[y[0]-1]])),b=fit(L),C=cols(),T=C.reduce((a,c)=>a+c[1],0);
- const ni=C.findIndex(c=>c[0]==='姓名'),nw=Math.max(b.f*C[ni][1],($('b').clientWidth-12-6*(b.c-1))/b.c*C[ni][1]/T);$('b').style.cssText=`--f:${b.f}px;--r:${b.r}px;--nf:${Math.max(b.f,Math.min(nzv()(b.f,b.r),(nw-6)/3)).toFixed(2)}px`;
- $('b').innerHTML=b.g.map(c=>`<div class="col"${b.f===15&&b.c===1?` style="min-width:${T*15}px"`:''}><table><colgroup>${C.map(c=>`<col style="width:${c[1]/T*100}%">`).join('')}</colgroup><tr>${C.map(c=>`<th>${c[0]}</th>`).join('')}</tr>`+c.map((l,j)=>{const N=Math.max(l.h,b.pad[j]||0,1),ln=q=>q?'':`<td class="lane" rowspan="${N}" style="--sp:${Math.max(.1,Math.min(1,(N*b.r/b.f-2.6)/2)).toFixed(2)}em">${l.l.split('/').join('<i></i>')}</td>`;return[...Array(N)].map((_,q)=>{const p=l.q[q],h=P[l.gh[q]-1];if(h)return`<tr class="e${q?'':' a'}">${ln(q)}<td></td><td id="h${h.id}" class="ad gh bl ${h.w?'w':'m'}" data-z="${l.x}-${q}"><span class="nx">${h.nm}-1</span></td>${'<td></td>'.repeat(C.length-3)}</tr>`;if(!p)return`<tr class="e${q?'':' a'}">${ln(q)}<td></td><td class="ad" data-z="${l.x}-${q}" title="加人"></td>${'<td></td>'.repeat(C.length-3)}</tr>`;
+ const ni=C.findIndex(c=>c[0]==='姓名'),nw=Math.max(b.f*C[ni][1],($('b').clientWidth-12-6*(b.c-1))/b.c*C[ni][1]/T);const tw=($('b').clientWidth-12-6*(b.c-1))/b.c*C.find(c=>c[0]==='總分')[1]/T;$('b').style.cssText=`--f:${b.f}px;--r:${b.r}px;--nf:${Math.min(b.mw?99:(tw-2)/2.36,Math.max(b.f,Math.min(nzv()(b.f,b.r),(nw-6)/3))).toFixed(2)}px`;
+ $('b').innerHTML=b.g.map(c=>`<div class="col"${b.mw?` style="min-width:${T*15}px"`:''}><table><colgroup>${C.map(c=>`<col style="width:${c[1]/T*100}%">`).join('')}</colgroup><tr>${C.map(c=>`<th>${c[0]}</th>`).join('')}</tr>`+c.map((l,j)=>{const N=Math.max(l.h,b.pad[j]||0,1),ln=q=>q?'':`<td class="lane" rowspan="${N}" style="--sp:${Math.max(.1,Math.min(1,(N*b.r/b.f-2.6)/2)).toFixed(2)}em">${l.l.split('/').join('<i></i>')}</td>`;return[...Array(N)].map((_,q)=>{const p=l.q[q],h=P[l.gh[q]-1];if(h)return`<tr class="e${q?'':' a'}">${ln(q)}<td></td><td id="h${h.id}" class="ad gh bl ${h.w?'w':'m'}" data-z="${l.x}-${q}"><span class="nx">${h.nm}-1</span></td>${'<td></td>'.repeat(C.length-3)}</tr>`;if(!p)return`<tr class="e${q?'':' a'}">${ln(q)}<td></td><td class="ad" data-z="${l.x}-${q}" title="加人"></td>${'<td></td>'.repeat(C.length-3)}</tr>`;
   const gi=k=>`<td><input id="s${p.id}-${k}" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="${p.nm} 第${k+1}局" value="${p.g[k]}"></td>`,s=x=>`<td class="sub" id="u${p.id}-${x}"></td>`;
   return`<tr${q?'':' class="a"'}>${ln(q)}<td id="k${p.id}">${p.code}</td><td id="m${p.id}" class="nm ${p.w?'w':'m'}${tk.has(p.id)?' sw':inn.has(p.id)?' bl':''}">${tk.has(p.id)?`<span class="${tk.get(p.id).w?'w':'m'}">${tk.get(p.id).nm}-1</span><span>${p.nm}+1</span>`:`<span class="nx">${p.nm+(inn.has(p.id)?'+1':'')}</span>`}</td>${Gs().map(k=>gi(k)+(k===Math.min(3,st.G)-1?s(0):k===st.G-1?s(1):'')).join('')}${bcell(p)}<td class="tot" id="t${p.id}"></td><td class="rk" id="r${p.id}"></td></tr>`}).join('')}).join('')+'</table></div>').join('');
  zfit();calc();if(/^(s\d+-\d|b\d+)$/.test(fo)&&$(fo)){const e=$(fo);e.focus();e.setSelectionRange(e.value.length,e.value.length)}
@@ -674,11 +681,12 @@ let zsp=false;
 const zspt=()=>{$('z_g').textContent=zsp?'隱藏空位':'顯示空位';$('z_g').classList.toggle('on',zsp)};
 $('z_g').onclick=()=>{if(!zsp&&!zfree()){warnMsg('目前開放的球道都坐滿了，請先到「設定」多開球道。');return}zsp=!zsp;zspt();draw()};
 
-const panel=m=>{const O=opened();$('tl').value=st.tl;$('ln').innerHTML=LN.map((l,i)=>`<button data-i="${i}" id="l${i}" aria-pressed="${O.includes(i)}">${l}</button>`).join('');$('auto').setAttribute('aria-pressed',!st.open);$('lm').textContent=m||`開放 ${O.length} 組，可坐 ${O.length*8} 人，目前 ${st.n} 人。`};
+const panel=m=>{lyui();const O=opened();$('tl').value=st.tl;$('ln').innerHTML=LN.map((l,i)=>`<button data-i="${i}" id="l${i}" aria-pressed="${O.includes(i)}">${l}</button>`).join('');$('auto').setAttribute('aria-pressed',!st.open);$('lm').textContent=m||`開放 ${O.length} 組，可坐 ${O.length*8} 人，目前 ${st.n} 人。`};
 const tab=i=>{[0,1,2].forEach(k=>{$('p'+k).hidden=k!==i;$('tb'+k).setAttribute('aria-pressed',k===i)});i===2?slog():i?evs():panel()};$('tb2').onclick=()=>tab(tb=2);let sf0=null;let tb=0;$('tb0').onclick=()=>tab(tb=0);$('tb1').onclick=()=>tab(tb=1);$('cfg').onclick=()=>{lkui();sf0={tm:structuredClone(tmc()),items:structuredClone(st.items),tl:st.tl};vt=st.tc;ve=T().cur;tab(tb);$('dl').showModal()};$('ok').onclick=()=>$('dl').close();
 // 獎金表改過，關掉設定時重算紅底名次
 $('dl').addEventListener('close',()=>{calc();sdlog()});
 $('all').onclick=()=>{st.open=LN.map((_,i)=>i);draw();panel()};$('auto').onclick=()=>{yu=null;st.open=null;draw();panel()};
+$('ly_c').onchange=()=>{LY.c=+$('ly_c').value;lyset()};$('ly_o').onchange=()=>{LY.o=$('ly_o').value==='1';lyset()};$('ly_r').onchange=()=>{const v=Math.round(+$('ly_r').value);LY.r=v?Math.min(100,Math.max(8,v)):0;if(!LY.r)LY.o=false;$('ly_r').value=LY.r||'';lyset()};$('ly_a').onclick=()=>{Object.assign(LY,{c:0,r:0,o:false});$('ly_r').value='';lyset()};
 $('ln').onclick=e=>{const d=e.target.dataset.i;if(d===undefined)return;const i=+d,O=opened(),N=O.includes(i)?O.filter(x=>x!==i):[...O,i].sort((a,b)=>a-b);
  if(N.length*8<st.n){panel(`${st.n} 人至少要開 ${Math.ceil(st.n/8)} 組球道。要換球道，請先開新的，再關舊的。`);return}yu=null;
  // 名單在記分表改過：關掉的球道還有人，就整組搬到空的球道

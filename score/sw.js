@@ -1,6 +1,6 @@
 // 只管 /score/ 這個資料夾，不影響報名系統。開過一次後，沒有網路也能打開。
 // 每次打開都先向網站拿最新的頁面，3 秒拿不到就用存好的；已經開著的頁面不會突然變動。
-const V='score-26',FILES=['./','manifest.webmanifest','icon.png','fonts.css','fonts/hun.woff2','firebase-app-compat.js','firebase-auth-compat.js','firebase-database-compat.js'];
+const V='score-27',FILES=['./','manifest.webmanifest','icon.png','fonts.css','fonts/hun.woff2','firebase-app-compat.js','firebase-auth-compat.js','firebase-database-compat.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('score-')&&k!==V)await caches.delete(k);await self.clients.claim()})()));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||!u.pathname.startsWith(new URL('./',location).pathname))return;

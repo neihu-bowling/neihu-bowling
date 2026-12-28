@@ -150,6 +150,7 @@ header{padding:8px 10px;gap:8px}#rkb{flex:1 1 100%;order:2}#rkb .qB,#rkb .qC{fon
 #ck td{font-size:var(--tf);line-height:1}#ck s,#ck u{font-size:calc(var(--tf)*.87)}#ck td i{font-size:calc(var(--tf)*.83)}#ck td em>*{font-size:var(--tf)}
 @media(min-width:701px) and (max-width:1200px){#ck{--tf:18px}}
 @media(max-width:700px){#bt td{font-size:22px}#bt td:first-child{font-size:12px;padding:0 2px 0 0}#bt td input{font-size:min(5.4vw,22px)}#bt td .nmz{font-size:min(calc(min(3.9vw,20px)*var(--nz,1.125)),calc((100vw - 92px)/var(--g5)/3 - 1px))}#bt .xA div{line-height:21px}#bt .xA td:not(:first-child):has(b){font-size:min(3.5vw,20px)}#bt .xA b{font-size:min(5.3vw,22px)}}
+/* 記分表的數字：和姓名一樣大，跟著姓名大小的成數 */#b .col:not(.mo) td:not(.lane):not(.nm):not(.gh){font-size:var(--nf,1em);line-height:1}#b .col:not(.mo) td input{box-sizing:border-box;padding-bottom:.7px}#b .col.mo td:not(.lane):not(.nm):not(.gh),#b .col.mo td input{font-size:calc(4.6vw*var(--nz,1.125))}
 /* 標會：全部不加粗，白色的字描邊 0.2（粉圓體只有一種粗細，中文用描邊加粗） */#bidsec *{font-weight:400!important}#bidsec #gm.err{font-weight:700!important}#ck .no div>i{font-size:18px}#d3 #bm .cal input{font-size:25px;line-height:1;padding:0 0 4px!important}#bidsec :is(#evb,#bt :is(.xA,.xB,.xC) td:first-child,#bt button[aria-pressed=true],#ck th.on,#ck em>:is(.gA,.gB,.gC),.err){-webkit-text-stroke:.2px currentColor}@media(min-width:701px){#bidsec #evb{-webkit-text-stroke:0}}
 </style></head><body><div id="ld">讀取中…</div>
 <div id="pg"><header><div id="tmw"><h1 id="et"></h1><select id="tm" aria-label="目前套用的球隊" hidden></select></div><div class="evw"><span id="evt"></span><select id="ev" aria-label="目前套用的賽事"></select></div><button id="y_b" aria-label="選擇比賽"></button><button id="y_u" hidden></button><div id="hcnt" aria-label="未報到人數"></div>
@@ -179,7 +180,7 @@ const $=i=>document.getElementById(i);
 let ready=false,LN=[];
 // ===== 正式版資料：雲端（Firebase）＋這台電腦各存一份 =====
 // TEST＝true：只讀報名名單，分數和名單的修改都存在 scores/test，不會動到報名系統
-const VER='12/28-26',TEST=true,ROOT=TEST?'scores/test':'scores',LS=TEST?'score_t_':'score_',J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
+const VER='12/28-27',TEST=true,ROOT=TEST?'scores/test':'scores',LS=TEST?'score_t_':'score_',J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
 const API='https://script.google.com/macros/s/AKfycbxsgDcINyj9LfuAEipn8J1YKPrTtBr0Bm1MPj29RRCeKuRb60ITretQ0PK2o4CL4XJV/exec';
 const FBC={apiKey:'AIzaSyAlUyBTmBcDBlYve5mlffHbfddtkvmseHA',authDomain:'neihu-bowling.firebaseapp.com',databaseURL:'https://neihu-bowling-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'neihu-bowling',appId:'1:174027473106:web:7ae77ce3063a20eb79ed0b'};
 const lget=k=>{try{return JP(localStorage.getItem(LS+k))}catch{return null}};

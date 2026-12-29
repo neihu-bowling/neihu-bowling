@@ -184,7 +184,7 @@ let ready=false,LN=[];
 // ===== 正式版資料：雲端（Firebase）＋這台電腦各存一份 =====
 // MODE：test＝只讀報名名單，修改都存在 scores/test；sim＝和「報名 APP 測試版」連動，用複製的名單；live＝正式
 // BASE：報名系統資料的位置（sim 用複製的那一份，不會動到真正的名單）
-const VER='連動 12/29-4',MODE='sim',TEST=MODE!=='live',SIM=MODE==='sim',LINK=MODE!=='test',ROOT={test:'scores/test',sim:'scores/sim/s',live:'scores'}[MODE],BASE=SIM?'scores/sim/app/':'',LS={test:'score_t_',sim:'score_s_',live:'score_'}[MODE],J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
+const VER='連動 12/29-5',MODE='sim',TEST=MODE!=='live',SIM=MODE==='sim',LINK=MODE!=='test',ROOT={test:'scores/test',sim:'scores/sim/s',live:'scores'}[MODE],BASE=SIM?'scores/sim/app/':'',LS={test:'score_t_',sim:'score_s_',live:'score_'}[MODE],J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
 const API='https://script.google.com/macros/s/AKfycbxsgDcINyj9LfuAEipn8J1YKPrTtBr0Bm1MPj29RRCeKuRb60ITretQ0PK2o4CL4XJV/exec';
 const FBC={apiKey:'AIzaSyAlUyBTmBcDBlYve5mlffHbfddtkvmseHA',authDomain:'neihu-bowling.firebaseapp.com',databaseURL:'https://neihu-bowling-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'neihu-bowling',appId:'1:174027473106:web:7ae77ce3063a20eb79ed0b'};
 const lget=k=>{try{return JP(localStorage.getItem(LS+k))}catch{return null}};
@@ -305,7 +305,7 @@ const frz1=async()=>{const me=NL;if(!me?.snap||!M||!M.got||st.rot)return;let cg=
  if(!Object.keys(v).some(k=>k.startsWith('se/')))(me.snap.lanes||[]).forEach(l=>{const x=LN24.indexOf(String(l?.lane||''));if(x>=0){const a=[...Array(8)].map((_,q)=>{const n=rn(l.p?.[q]);if(n)pof(n,l.p[q].endsWith('|F'));return n});if(a.some(Boolean))v['se/'+x]=J(a)}});
  // 斷網時改的名單還沒送出：改在今天的記分表上，不會寫進下一場
  if(me.q.length){const G=grid0();for(let x=0;x<12;x++)(JP(v['se/'+x],[])||[]).forEach((n,q)=>{G[x][q]=n?n+'|'+(PN.get(nk(n))?.w?'F':'M'):''});const[H]=qrun(G,me.q);H.forEach((a,x)=>{if(a.some(Boolean))v['se/'+x]=J(a.map(rn));else delete v['se/'+x]})}
- me.q=[];me.mq=[];nkeep();ldetach();M.put(v);rx=true;st.pq=[];yu=null;ytip='';lv(M.view());draw();rx=false;sync()};
+ const Q0=[...(me.mq||[]),...me.q];me.q=[];me.mq=[];nkeep();ldetach();M.put(v);rx=true;st.pq=[];yu=null;ytip='';lv(M.view());draw();rx=false;sync();atfz(Q0,me.k)};
 const lattach=()=>{if(!NL||!fb)return;if(!NL.lk||!today0(NL.k)||st.rot)return st.rot&&NL.lk?undefined:lattach1();
  // 比賽當天：先確認還沒輪道，才能讀寫那一天的名單
  if(SN?.k===NL.k&&SN.me===NL)return;snoff();const me=NL,r=fb.ref(`${BASE}attendance/lists/${NL.k}`);SN={k:NL.k,me,r,cb:r.on('value',s=>{if(NL!==me)return;const v=s.val();if(v&&!v.paused){me.snap=v;frz();return}me.snap=null;if(!me.ref)lattach1()},()=>{if(NL===me&&!me.ref)lattach1()})}};
@@ -335,7 +335,7 @@ let fob=false;async function follow(){const me=NL,d=me&&RD[DN(me.k)],t=twn();
   if(me.deny){if(J(me.src)!==J(N)){const G=folG(me.raw,me.src||me.raw,N);me.src=N;lgot(G)}}
   else{const v=(await fb.ref(spath(me.k)).get()).val(),S=v&&rawOf(v);if(!S||J(S)!==J(N)){let au={};await fb.ref(lpath(me.k)).transaction(v=>{if(!v)return v;const G=rawOf(v);au={};return lpack(folG(G,S||G,N,au))});if(LINK&&Object.keys(au).length)await fb.ref(`${ROOT}/auto/${me.k}`).update(au);await fb.ref(spath(me.k)).set(lpack(N))}}}catch{fob=false;if(NL===me&&!me.deny)ldeny();return}
  fob=false;if(NL!==me||J(rawOf(RD[DN(me.k)]))!==J(N))follow()}
-async function lflush(){if(!NL||!online||!NL.got||NL.busy)return;if(!NL.q.length){if(NL.mq?.length)mflush();return}if(!live()||NL.snap){NL.q=[];nkeep();ystat();return}if(NL.lk&&!NL.cut)return lflush2();
+async function lflush(){if(!NL||!online||!NL.got||NL.busy)return;if(!NL.q.length){if(NL.mq?.length)mflush();return}if(!live()||NL.snap){const Q0=NL.q;NL.q=[];nkeep();ystat();if(NL.lk)atfz(Q0,NL.k);return}if(NL.lk&&!NL.cut)return lflush2();
  const me=NL,Q=[...NL.q];NL.busy=true;try{const r=await fb.ref(lpath(NL.k)).transaction(v=>{if(!v)return v;return lpack(qrun(rawOf(v),Q)[0])});if(r.committed){if(me.cut)me.mq.push(...Q);me.q=me.q.filter(b=>!Q.includes(b));if(NL===me){NL.busy=false;lgot(rawOf(r.snapshot.val()));nkeep()}}}catch{me.deny=true}me.busy=false;ystat();if((me.q.length||me.mq?.length)&&!me.deny)kick()}
 
 // ----- 連動：把更動寫進報名系統的名單 -----
@@ -368,9 +368,22 @@ const soft=(G,B)=>{G=G.map(a=>[...a]);const find=n=>{for(let x=0;x<12;x++){const
  const R=[];for(const o of B){const n=rn(o.t);if(!n||find(n)||F.includes(n)&&!H[n])continue;const v=H[n]?.[2]||o.t;if(!G[o.x][o.q])G[o.x][o.q]=v;else R.push([o,v,H[n]])}
  for(const[o,v,h]of R){if(h&&!G[h[0]][h[1]]){G[h[0]][h[1]]=v;continue}const x=[o.x,...G.keys()].find(x=>G[x].includes('')&&(x===o.x||G[x].some(Boolean)));if(x>=0)G[x][G[x].indexOf('')]=v}return G};
 async function mflush(){const me=NL,Q=[...me.mq];me.busy=true;let done=[];try{const s=real8()>me.k?1:(await fb.ref(`${BASE}attendance/lists/${me.k}`).get()).val();
+  if(s&&s!==1&&!s.paused)atfz(Q,me.k);
   if(!s||s.paused){const r=await fb.ref(`${BASE}data/${DN(me.k)}`).transaction(v=>{done=[];if(!v)return v;let L=v;for(const B of Q){const A=rawOf(L),H=soft(A,B),b=[];for(let i=0;i<12;i++)for(let q=0;q<8;q++)if(rn(A[i][q])!==rn(H[i][q]))b.push({x:i,q,f:A[i][q],t:H[i][q]});if(!b.length)continue;const[N,D]=lapply(L,[b]);L=N;done.push(...D)}return done.length?L:undefined});if(r.committed&&done.length){llog(me.k,done);lsheet(me.k,r.snapshot.val())}}
   me.mq=me.mq.filter(b=>!Q.includes(b));if(NL===me)nkeep()}catch{me.deny=true;setTimeout(()=>{if(NL===me){me.deny=false;kick()}},2e4)}
  me.busy=false;ystat();if((me.q.length||me.mq.length)&&!me.deny)kick()}
+// 出席統計：輪道後在今天的記分表加人、刪人，就請後台照著改（一次一筆，斷網先留著；重送不會重複）。只算隊員；刪除時已經有成績的，出席保留
+let ATN='',aqb=false,aqt=0;const aqr=()=>LINK?lget('aq')||[]:[],aqw=L=>L.length?lput('aq',L):ldel('aq'),aton=()=>LINK&&lnk()&&!!st.rot&&!!ys().now,atp=()=>aton()?new Map(RS().map(p=>[p.id,zfind(p.id)])):null;
+const atadd=(R,k)=>{if(R.length)aqw([...aqr(),...R.map(o=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),k,by:mynm(),...o}))])},atsc=p=>p.g.some(x=>x!=='');
+const atq=A=>{ATN='';if(!A||!aton())return;const B=atp(),R=[],K=[];for(const id of A.keys()){const p=P[id-1];if(B.has(id)||p.guest)continue;if(atsc(p))K.push(p.nm);else R.push({op:'remove',n:p.nm})}for(const[id,[x,q]]of B)if(!A.has(id)&&!P[id-1].guest)R.push({op:'add',n:P[id-1].nm,x,q});
+ if(R.length)ATN='出席統計更新中…';else if(K.length)ATN='已有成績，出席保留';atadd(R,ys().k);if(R.length)kick(50)};
+// 輪道時還沒送出去的修改（斷網、剛好同時）：名單已經改在今天的記分表，出席也補上
+const atfz=async(Q,k)=>{if(!Q.length||!LINK||!today0(k))return;await new Promise(f=>setTimeout(f,1500));let s=null;for(let i=0;i<5&&!s;i++){if(i)await new Promise(f=>setTimeout(f,3e3));if(!aton()||ys().k!==k)continue;try{s=(await fb.ref(`${BASE}attendance/lists/${k}`).get()).val()}catch{}}if(!s||s.paused||!aton()||ys().k!==k)return;const N=new Set();for(const B of Q)for(const o of B)for(const v of[o.f,o.t])if(rn(v))N.add(rn(v));const I=new Set([...(s.lanes||[]).flatMap(l=>Object.values(l?.p||{})),...(s.extra||[])].map(rn)),R=[];for(const n of N){const p=PN.get(nk(n));if(!p||p.guest)continue;const on=RS().includes(p);if(on&&!I.has(n)){const[x,q]=zfind(p.id);R.push({op:'add',n,x,q})}else if(!on&&I.has(n)&&!atsc(p))R.push({op:'remove',n})}atadd(R,k);if(R.length)kick(50)};
+const atsim=async o=>{let e='';await fb.ref(`${BASE}attendance/lists/${o.k}`).transaction(v=>{e='';if(!v)return v;const has=v.lanes.some(l=>Object.values(l.p||{}).some(s=>rn(s)===o.n))||(v.extra||[]).some(s=>rn(s)===o.n);if(o.op==='add'){if(has){e='已經在當天名單中';return}const l=o.x>=0&&v.lanes.find(l=>l.lane===LN24[o.x]),z=o.n+'|'+(PN.get(nk(o.n))?.w?'F':'M');if(l){l.p=[...Array(8)].map((_,q)=>l.p?.[q]||'');if(l.p[o.q]){e='這個位置已經有人';return}l.p[o.q]=z}else v.extra=[...(v.extra||[]),z];return v}
+  if(!has){e='已經不在當天名單中';return}v.lanes.forEach(l=>{for(const q in l.p||{})if(rn(l.p[q])===o.n)l.p[q]=''});v.extra=(v.extra||[]).filter(s=>rn(s)!==o.n);return v});return e?{status:'error',message:e}:{status:'success'}};
+async function aflush(){if(aqb||!LINK||!online||(!SIM&&!ME?.key))return;const o=aqr()[0];if(!o)return;aqb=true;clearTimeout(aqt);let again=0;try{const r=SIM?await atsim(o):await Promise.race([api('attendEdit',{adminKey:ME.key,by:o.by,date:o.k,op:o.op,name:o.n,...(o.x>=0?{lane:LN24[o.x],slot:o.q+1}:{})}),new Promise((_,n)=>setTimeout(n,45e3))]),m=String(r?.message||''),ok=r?.status==='success'||/已經在當天名單中|已經不在當天名單中/.test(m),L=aqr();
+  if(!ok&&(!m||/繁忙|需要管理密碼/.test(m)))again=1;else if(!ok&&/這個位置已經有人/.test(m)&&o.x>=0){aqw(L.map(z=>z.id===o.id?{...z,x:-1}:z))}else{aqw(L.filter(z=>z.id!==o.id));if(ok){if(ATN==='出席統計更新中…'&&!aqr().length)ATN='出席統計已更新 ✅'}else{ATN='⚠️ 出席統計沒有更新，請到出席統計頁面修改';const t=`出席統計沒有更新：${o.op==='add'?'加上':'取消'} ${o.n}（${m}）`;warnMsg(t+'，請到出席統計頁面修改。');if(M&&ys().k===o.k){zlog(t);sync()}}}}catch{again=1}
+ aqb=false;ystat();ynote();if(again)aqt=setTimeout(aflush,2e4);else if(aqr().length)aflush()}
 // 關閉連動：從目前的記分表開始用自己的一份；src 記住開始時的名單，之後才知道操作的人改了什麼
 const lkoff=async()=>{const k=NL?.k,on=live()&&NL?.lk&&(NL.got||NL.had);if(!on)return;const T=lview(),S=NL.cut?T:NL.raw,U={[`${ROOT}/list`]:null,[`${ROOT}/src`]:null,[`${ROOT}/auto`]:null};YS.forEach(y=>ldel('l:'+y.k));lput('l:'+k,{raw:T,q:[],src:S});
  const p=fb?.ref().update(U).then(()=>fb.ref().update({[`${ROOT}/list/${k}`]:lpack(T),[spath(k)]:lpack(S)})).catch(()=>{});if(online)await Promise.race([p,new Promise(r=>setTimeout(r,4000))])};
@@ -384,7 +397,7 @@ const lkapp=(C,L)=>{let G=C.map(a=>[...a]);let on=[...L];const bad=new Map();for
 // 別台已經固定今天的名單，這台還留著固定前存的座位：不能蓋過去；這台斷網時改的名單，改在固定後的名單上
 const mfix=m=>{if(!m.rem['f/rot'])return;for(const k in m.out)if(k.startsWith('se/')&&m.out[k].z)delete m.out[k];
  if(!NL?.lk||!NL.q.length||!m.path.endsWith(NL.k))return;const v=m.view(),G=grid0(),A=J;for(let x=0;x<12;x++)(JP(v['se/'+x],[])||[]).forEach((n,q)=>{G[x][q]=n?n+'|'+(PN.get(nk(n))?.w?'F':'M'):''});
- const[H]=qrun(G,NL.q);H.forEach((a,x)=>{if(A(a)!==A(G[x]))m.out['se/'+x]={v:J(a.map(rn)),b:m.rem['se/'+x]??null,off:false,t:Date.now(),z:0}});NL.q=[];nkeep()};
+ const[H]=qrun(G,NL.q);H.forEach((a,x)=>{if(A(a)!==A(G[x]))m.out['se/'+x]={v:J(a.map(rn)),b:m.rem['se/'+x]??null,off:false,t:Date.now(),z:0}});const Q0=[...(NL.mq||[]),...NL.q];NL.q=[];nkeep();atfz(Q0,NL.k)};
 // 開關改變：換成另一份名單
 const relink=()=>{if(!M||!ready)return;const id=st.sc;M.keep();M.detach();ldetach(1);M=null;ygo(id)};
 
@@ -422,14 +435,14 @@ const sf=()=>({...(LINK?{lk:lnk()?1:0,ng:st.ng===false?0:1,ro:st.ro?1:0}:{}),tm:
 // 規則第四條補「甲標第二會減10分」：已經存在雲端的設定只補一次（rv 記號），之後可以照常自己改；雲端還沒讀到時不動，免得舊設定蓋掉新的
 const rneed=()=>(SG||st).tm.some(t=>t.ev.some(e=>!e.rv));
 const rfix=TM=>{if(SD?.got)TM.flatMap(t=>t.ev).forEach(e=>{if(e.rv)return;e.rv=1;if(typeof e.r==='string'&&!/第二[會標]/.test(e.r))e.r=e.r.replace('甲標可加8分限一次。','甲標可加8分限一次、\n　　甲標第二會減10分。')})};
-const slv=v=>{const g=(k,d)=>v[k]===undefined?d:JP(v[k],d),t=SG||st,k0=lnk();if(LINK){st.lk=v.lk===undefined?undefined:!!+v.lk;st.ng=!(v.ng===0||v.ng==='0');st.ro=v.ro===undefined?SIM:!!+v.ro}if(k0!==lnk())setTimeout(relink,0);t.tm=g('tm',t.tm).map(x=>({...x,cur:t.tm.find(y=>y.id===x.id)?.cur||x.ev[0].id}));t.items=g('items',t.items);t.tl=+v.tl||t.tl;st.pt=g('pt',st.pt);st.rh=+v.rh||0;norm(t.tm);rfix(t.tm)};
+const slv=v=>{const g=(k,d)=>v[k]===undefined?d:JP(v[k],d),t=SG||st,k0=lnk();if(LINK){st.lk=v.lk===undefined?undefined:!!+v.lk;st.ng=SIM?!(v.ng===0||v.ng==='0'):v.ro!==undefined&&!!+v.ng;st.ro=v.ro===undefined?SIM:!!+v.ro}if(k0!==lnk())setTimeout(relink,0);t.tm=g('tm',t.tm).map(x=>({...x,cur:t.tm.find(y=>y.id===x.id)?.cur||x.ev[0].id}));t.items=g('items',t.items);t.tl=+v.tl||t.tl;st.pt=g('pt',st.pt);st.rh=+v.rh||0;norm(t.tm);rfix(t.tm)};
 // 畫面每次有變動就呼叫：找出和上次不同的地方，存這台電腦並排隊上傳
 function sync(){if(rx||!M||!ready)return;const x=ys();
  if(yro()){const v=M.view(),c=fl(),k0=k=>/^(pc|log)\//.test(k),o={};for(const k in v)if(!k0(k))o[k]=v[k];for(const k in c)if(k0(k))o[k]=c[k];M.put(o);return}
  if(live()&&NL&&st.se){const A=lview(),B=se2g(),b=[];for(let i=0;i<12;i++)for(let q=0;q<8;q++)if(rn(A[i][q])!==rn(B[i][q]))b.push({x:i,q,f:A[i][q],t:B[i][q]});if(b.length){NL.q.push(b);nkeep();kick(50)}}
  M.put(fl());if(!x.past&&SD)SD.put(sf())}
-const flushAll=()=>{SD?.flush();LG?.flush();M?.flush();lflush()};
-const ywaitn=()=>(M?.left()||0)+(SD?.left()||0)+(LG?.left()||0)+(NL?.q.length||0);
+const flushAll=()=>{SD?.flush();LG?.flush();M?.flush();lflush();aflush()};
+const ywaitn=()=>(M?.left()||0)+(SD?.left()||0)+(LG?.left()||0)+(NL?.q.length||0)+aqr().length;
 // 日期下面的儲存狀態
 const ystat=()=>{const w=ywaitn(),d=M?.deny||SD?.deny||NL?.deny,s=lfail?['⚠️ 電腦存不下',1]:!online?['⏳ 網路中斷',0]:d?['⚠️ 只存在電腦',1]:w?['⏳ 等待上傳',0]:['✅ 已儲存',0],e=$('y_v');if(e)e.textContent=s[0];const m=lfail?'⚠️ 這台電腦的空間不足，請不要關掉這一頁':!online?'⏳ 網路中斷，分數先存在這台電腦':d?'⚠️ 雲端還沒開放寫入，分數只存在這台電腦':'';$('y_w').className=m?'on':'';$('y_w').textContent=m};
 const yb=()=>{sync();const x=ys();$('y_b').innerHTML=`<span>${x.y===+today8().slice(0,4)?'':x.y+'/'}${x.d}</span><span id="y_v"></span>`;ystat();yrset();ynote()};
@@ -890,16 +903,16 @@ const zst=(x,q)=>`${LN[x]} 道第 ${q+1} 位`,zfind=id=>{const S=seats();for(con
 const zpend=()=>{if(!ys().now||st.rot)return[];const R=new Set(RS().map(p=>p.id));return(st.pq||[]).filter(([id,a])=>a>0===R.has(id)).map(x=>x[1]>0?[x[0],1,...zfind(x[0])]:x)};
 // 把目前的位置定下來，之後才不會因為增減人而重排
 const zfix=()=>{};
-const zsy=()=>LINK&&!lnk()&&live()?'只改記分表（沒有連動）':zrot()?'只改今天的記分表（輪道後不再同步）':ys().past?'只改這一場的記分表':!online?'網路恢復後同步到報名 APP':'同步到報名 APP';
+const zsy=()=>LINK&&!lnk()&&live()?'只改記分表（沒有連動）':zrot()&&ATN?'只改今天的記分表，'+ATN:zrot()?'只改今天的記分表（輪道後不再同步）':ys().past?'只改這一場的記分表':!online?'網路恢復後同步到報名 APP':'同步到報名 APP';
 // 操作者改名單都走這裡：留一份可以復原
 function zchg(t,f){const o={se:JSON.parse(JSON.stringify(st.se)),open:st.open,n:st.n,rn:st.rn,pq:st.pq};
- zfix();f();st.n=st.rn=RS().length;yu={t,o};ytip='';pbon();zlog(t);draw();zchk()}
+ const A0=atp();zfix();f();st.n=st.rn=RS().length;yu={t,o};ytip='';atq(A0);pbon();zlog(t);draw();zchk()}
 const zlog=t=>{st.lgm[lkey()]=J([tstamp(),mynm(),t])},lgl=()=>Object.keys(st.lgm).sort().map(k=>JP(st.lgm[k])).filter(Boolean);
 // 今天原本在名單上、被移除又加回來的人，分數、標會和報到保留
 const zput=(id,x,q,ci)=>{const p=P[id-1];if(!st.kp?.[id]){p.g=p.g.map((_,k)=>st.ed[id+'-'+k]='');p.mk=st.mk[id]=0}p.ci=st.ci[id]=ci;(st.se[x]??=Array(8).fill(0))[q]=id};
 // 取消按鈕的名稱跟著剛才的動作
 const zun=t=>'取消'+(t.match(/^(刪除|加入) /)?.[1]||(t.endsWith(' 對調')?'對調':'移動'));
-const zundo=()=>{const{t,o}=yu,s=!zrot()&&!ys().past&&(!LINK||lnk());yu=null;Object.assign(st,o);zlog(`${zun(t)}：${t}`);draw();if(zchk())return;warnMsg(`已${zun(t)}${s?'，報名 APP 也會跟著改回來':''}。`)};
+const zundo=()=>{const{t,o}=yu,s=!zrot()&&!ys().past&&(!LINK||lnk()),A0=atp();yu=null;Object.assign(st,o);atq(A0);zlog(`${zun(t)}：${t}`);draw();if(zchk())return;warnMsg(`已${zun(t)}${s?'，報名 APP 也會跟著改回來':ATN?'，出席統計也會跟著改回來':''}。`)};
 // 座位圖：移動、換位、看報名 APP 的名單共用
 const zmap=(S,f)=>`<div class="zg">${Object.keys(S).map(x=>`<div><b>${LN[x]}</b>${S[x].map((id,q)=>f(+x,q,id?P[id-1]:null)).join('')}</div>`).join('')}</div>`;
 function zmove(){const p=P[cur],[a,b]=zfind(p.id);zm='m';$('z_h').textContent=`${p.nm}：移動／換位`;$('z_s').textContent=`目前在 ${zst(a,b)}。點空位就移過去，點名字就和他對調。分數、標會和報到都跟著人走。`;
@@ -1007,6 +1020,7 @@ const setimp=async()=>{if((await fb.ref('scores/imp').get()).val())return;const[
  const n=x=>x.map(k=>SFN[k]).join('、');impt=`✅ 已帶入測試版的設定${ch.length?'：'+n(ch):'（內容和原來相同）'}。`+(df.length?`\n⚠️「連動測試版」裡的${n(df)}和測試版不同，沒有帶入。`:'');slpush('帶入測試版的設定');tsb()};
 let rdn=false;async function reads(){if(rdn)return;rdn=true;if(SIM)await simseed().catch(()=>{});if(MODE==='live')setimp().catch(()=>{});
  fb.ref('members').on('value',s=>{const L=mpick(s.val());if(!L.length)return;lput('mb',L);mapply(L);if(ready&&M){pbon();rx=true;draw();rx=false;sync()}go()},()=>{});
+ if(MODE==='live')fb.ref('scores/trial').on('value',s=>{TR=s.val();if(TR?.bak)TRO=true;trui()},()=>{});
  if(LINK)fb.ref(`${ROOT}/hold`).on('value',s=>{HOLD=s.val();if(ready)setTimeout(hold,300)},()=>{});
  if(SIM)fb.ref(`${ROOT}/cut`).on('value',s=>{CUTS=Object.fromEntries(Object.keys(s.val()||{}).map(k=>[k,1]));if(NL&&!CUTS[NL.k]&&NL.cut&&tsim>=600)tsim=null;recut();tsb()},()=>{});
  fb.ref(BASE+'config').on('value',s=>{const v=s.val()||{};OC=Object.fromEntries(['openLanes','monOpenLanes','thuOpenLanes','monPauseDate','thuPauseDate'].filter(k=>v[k]!==undefined).map(k=>[k,v[k]]));lput('cf',OC);if(ready){reys();rx=true;draw();rx=false}go()},()=>{});
@@ -1014,10 +1028,28 @@ let rdn=false;async function reads(){if(rdn)return;rdn=true;if(SIM)await simseed
  fb.ref(`${ROOT}/idx`).on('value',s=>{IDX=s.val()||{};lput('ix',IDX);if(ready){reys();if($('y_d').open)ylist()}},()=>{})}
 // 測試列：試報到、時間、隔天
 const nraw=G=>G.flat().filter(Boolean).length,tsn=()=>{const b=SIM&&$('ts').querySelector('[data-t=rot]');if(b){const x=st.rot&&ys().now?'取消輪道，兩邊都回到輪道前':'當作報名 APP 輪道';if(b.textContent!==x)b.textContent=x}const e=$('tsn');if(!e||!NL)return;const d=RD[DN(NL.k)],t=twn(),z=n=>String(n).padStart(2,'0');e.textContent=`${ys().d} ${SIM?'報名 APP 測試版':'報名系統'} ${d?nraw(rawOf(d)):'讀取中'} 人・記分表 ${st.n} 人（${z(t.getUTCHours())}:${z(t.getUTCMinutes())}:${z(t.getUTCSeconds())} 更新）${NL.cut&&!st.rot?'　已過 10:00：記分表不再跟著報名 APP 變動，這裡的修改仍會送過去':''}${st.rot&&!SIM?'　⚠️ 試用已輪道，名單不再跟著報名變動，按「照實際時間」恢復':''}`};
+// ===== 幹部試跑（正式版）：維修模式中，只對選定的一位隊友有作用；真的輪道一次再還原 =====
+let TRO=false,TR=null,trw=false,trm='';const fbv=async p=>(await fb.ref(p).get()).val(),tron=()=>!!TR&&(TR.until>Date.now()||!!TR.bak);
+const trui=()=>{const e=$('tsr');if(!e)return;e.hidden=!TRO;if(!TRO)return;const on=tron(),n=TR?.bak?4:!on?0:TR.hold?2:1,b=(t,x,dis)=>`<button data-t="${t}"${dis||trw?' disabled':''}>${x}</button>`;
+ e.style.cssText='flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;border-top:1px solid #e2c36b;padding-top:8px';
+ e.innerHTML=`<b>試跑（要先在報名 APP 開維修模式）</b><label>隊友 <select id="trn"${on||trw?' disabled':''}><option value="">請選姓名</option>${MB.map(m=>`<option${(on?TR.who:trui.n)===m[0]?' selected':''}>${clean(m[0])}</option>`).join('')}</select></label>${b('R1','1 當作已報到',n>1)}${b('R2','2 當作全部報到',n!==1&&n!==2)}${b('R3','3 真的輪道',n!==2)}${b('R4','4 還原名單',n!==4)}${b('R5','結束試跑',!on||n===4)}<span id="trs" role="status" style="flex-basis:100%;font-weight:700;white-space:pre-wrap"></span>`;$('trs').textContent=trw?trm:trm||(on?'':'按下 1 以後，15 分鐘自動結束。')};
+const trln=a=>{const o={};Object.values(a||{}).forEach(l=>{o[l.lane]=Object.values(l.players||{}).filter(p=>p?.name&&p.name[0]!=='[').map(p=>p.name).join()});return o};
+const trgo=async t=>{if(trw)return;const say=x=>{trm=x;trui();draw()};if(!online||!ME?.key){say('要有網路，並且登入幹部。');return}trw=true;const who=trui.n=$('trn')?.value||'';say('處理中，請稍候…');try{
+ if(t!=='R5'&&!(await fbv('config/maintenanceMode'))){trw=false;say('請先在報名 APP 的「管理」開啟維修模式。');return}
+ if(t!=='R4'&&lnk()){trw=false;say('請先在設定關閉「和報名系統連動」，再試跑。');return}
+ const now=await fbv('scores/trial'),u=Date.now()+9e5;
+ if(t==='R1'){if(now?.bak){trw=false;say('上一次試輪道還沒還原，請先按「4 還原名單」。');return}if(!who){trw=false;say('請先選隊友姓名。');return}const x=YS.filter(x=>!x.past&&!x.off&&x.k>today8())[0];if(YS.some(x=>x.k===today8()&&!x.past&&!x.off)){trw=false;say('比賽當天不能試跑。');return}const s=RD[DN(x.k)]?rawOf(RD[DN(x.k)]).flat().some(v=>rn(v)===who):false;if(!s){trw=false;say(`${who} 不在 ${x.d} 的名單，請選有報名的隊友。`);return}
+  await fb.ref('scores/trial').set({d:today8(),k:x.k,day:DN(x.k),who,ci:1,until:u,by:mynm()});slpush(`試跑：${who} 當作已報到`);trw=false;say(`${x.d}：${who} 當作已報到。請用 ${who} 的手機（報名 APP 不要登入幹部）按取消，再到 LINE 打「-1」，兩邊都應該擋住。`)}
+ else if(t==='R2'){await fb.ref('scores/trial').update({hold:1,until:u});trw=false;say(`當作全部報到。${who||now?.who} 的報名 APP 應該出現藍框，LINE 打「-1」會回「今天已全部報到完成，10:00 起開放下週報名」。`)}
+ else if(t==='R3'){await fb.ref('scores/trial').update({until:u});say('後台輪道中，約 20～40 秒，請不要關掉這一頁…');const r=await api('scoreRotate',{adminKey:ME.key,date:today8(),trial:'go'});if(r.status!=='success'){trw=false;say('後台回覆：'+r.message);return}const r2=await api('scoreRotate',{adminKey:ME.key,date:today8(),trial:'go'}),A=trln(r.before),B=trln(r.after),mv=Object.keys(A).filter(l=>A[l]&&A[l]!==B[l]).length,al=Object.keys(A).filter(l=>A[l]).length;trw=false;slpush('試跑：真的輪道一次');
+  say(`${r.same?'✅':'⚠️'} 已輪道：${al} 組有人的球道，${mv} 組換到新球道，${r.same?`${r.count} 人都在，沒有多也沒有少`:'人數和輪道前不同'}。\n${r2.status==='success'&&/沒有重複/.test(r2.message)?'✅ 再叫一次，後台有擋住，沒有重複輪道。':'⚠️ 再叫一次的回覆：'+r2.message}\n${Object.keys(A).filter(l=>A[l]).slice(0,3).map(l=>{const to=Object.keys(B).find(x=>B[x]===A[l]);return`${l} 道 → ${to||'打散'} 道`}).join('、')}\n看完報名 APP 後，請按「4 還原名單」。`)}
+ else if(t==='R4'){say('還原中，約 20～40 秒，請不要關掉這一頁…');const r=await api('scoreRotate',{adminKey:ME.key,date:today8(),trial:'undo'});trw=false;slpush('試跑：還原名單');say((r.status==='success'?'✅ ':'⚠️ ')+r.message+(r.status==='success'?'。可以關閉維修模式了。':''))}
+ else{await fb.ref().update({'scores/trial':null,'scores/keep':1});trw=false;say('試跑已結束。')}
+ }catch(e){trw=false;say('沒有完成：'+(e?.message||e)+'。請再按一次。')}};
 const tscs=x=>{const p=$('tsc');p.hidden=false;p.textContent=x;p.style.cssText='flex-basis:100%;margin:0;font:inherit;font-weight:700;white-space:pre-wrap;max-height:200px;overflow:auto'};
-const tsb=()=>{if(MODE==='live'){$('ts').hidden=false;$('ts').innerHTML=`<b>正式版 ${VER}</b><b id="tsl"></b><button data-t="cmp">和連動前比對</button><pre id="tsc" hidden></pre>`;if(impt)tscs(impt);const f=()=>{const o=lnk(),e=$('tsl'),x=o?'連動：開。在這裡加人、刪除、移動，會馬上改到真正的報名 APP。':'連動：關。在這裡的修改不會送到報名 APP。';if(e.textContent!==x){e.textContent=x;$('ts').style.background=o?'#ffd0c2':''}};f();clearInterval(tsb.t);tsb.t=setInterval(f,500);return}$('ts').hidden=!TEST;if(!TEST)return;if(SIM){$('ts').innerHTML=`<b>測試版（${VER}）</b><span>和「報名 APP 測試版」雙向連動，用複製的名單，不會影響真正的報名系統。</span><b id="tsn"></b><a href="app.html" target="_blank">開啟報名 APP 測試版</a><button data-t="ci">全部報到</button><button data-t="mk">全部標會</button><button data-t="570">當作 9:30</button><button data-t="600">當作 10:00</button><button data-t="rot">${st.rot?'取消輪道，兩邊都回到輪道前':'當作報名 APP 輪道'}</button><button data-t="nx">當作隔天</button><button data-t="0">照實際時間</button><button data-t="cl">清除這一場，重新複製名單</button>`;tsn();return}const h=tsim===null?'照實際時間':tsim>=600?'當作 10:00':'當作 9:30';$('ts').innerHTML=`<b>測試版 ${VER}</b><span>名單會跟著報名系統變動，在這裡怎麼改都不會影響報名系統。目前：${tday?'當作隔天':h}</span><b id="tsn"></b><button data-t="0">照實際時間</button><button data-t="570">當作 9:30</button><button data-t="600">當作 10:00</button><button data-t="ci">全部報到</button><button data-t="mk">全部標會</button><button data-t="nx">當作隔天</button><button data-t="cl">清除這一場，重新複製名單</button>`;tsn()};
+const tsb=()=>{if(MODE==='live'){$('ts').hidden=false;$('ts').innerHTML=`<b>正式版 ${VER}</b><b id="tsl"></b><button data-t="cmp">和連動前比對</button><button data-t="try">試跑</button><pre id="tsc" hidden></pre><div id="tsr" hidden></div>`;if(TRO)trui();if(impt)tscs(impt);const f=()=>{const o=lnk(),e=$('tsl'),x=o?'連動：開。在這裡加人、刪除、移動，會馬上改到真正的報名 APP。':'連動：關。在這裡的修改不會送到報名 APP。';if(e.textContent!==x){e.textContent=x;$('ts').style.background=o?'#ffd0c2':''}};f();clearInterval(tsb.t);tsb.t=setInterval(f,500);return}$('ts').hidden=!TEST;if(!TEST)return;if(SIM){$('ts').innerHTML=`<b>測試版（${VER}）</b><span>和「報名 APP 測試版」雙向連動，用複製的名單，不會影響真正的報名系統。</span><b id="tsn"></b><a href="app.html" target="_blank">開啟報名 APP 測試版</a><button data-t="ci">全部報到</button><button data-t="mk">全部標會</button><button data-t="570">當作 9:30</button><button data-t="600">當作 10:00</button><button data-t="rot">${st.rot?'取消輪道，兩邊都回到輪道前':'當作報名 APP 輪道'}</button><button data-t="nx">當作隔天</button><button data-t="0">照實際時間</button><button data-t="cl">清除這一場，重新複製名單</button>`;tsn();return}const h=tsim===null?'照實際時間':tsim>=600?'當作 10:00':'當作 9:30';$('ts').innerHTML=`<b>測試版 ${VER}</b><span>名單會跟著報名系統變動，在這裡怎麼改都不會影響報名系統。目前：${tday?'當作隔天':h}</span><b id="tsn"></b><button data-t="0">照實際時間</button><button data-t="570">當作 9:30</button><button data-t="600">當作 10:00</button><button data-t="ci">全部報到</button><button data-t="mk">全部標會</button><button data-t="nx">當作隔天</button><button data-t="cl">清除這一場，重新複製名單</button>`;tsn()};
 new MutationObserver(()=>tsn()).observe($('hcn2'),{childList:true});
-$('ts').onclick=async e=>{const t=e.target.dataset.t;if(!t)return;if(t==='cmp'){impt='';tscs(await bcmp());draw();return}
+$('ts').onclick=async e=>{const t=e.target.dataset.t;if(!t)return;if(t==='cmp'){impt='';tscs(await bcmp());draw();return}if(t==='try'){TRO=!TRO;trui();draw();return}if(MODE==='live'&&t[0]==='R'){await trgo(t);return}
  if(t==='rot'){if(!online||!ys().now||!lnk())return;if(st.rot){await simback();return}await simrot();return}
  if(SIM&&t==='0'&&!tday&&st.rot&&online&&lnk()){await simback();return}
  if(SIM&&(t==='600'||t==='570'||t==='0')&&!tday){if(!live()||!ys().now||!lnk())return;const k=ys().k;tsim=+t||null;if(!(tsim>=600)){delete CUTS[k];ldel('c:'+k);await fb.ref().update({[cutp(k)]:null,[`${ROOT}/rreq/${k}`]:null,[`${ROOT}/keep`]:1}).catch(()=>{})}recut();draw();tsb();setTimeout(zchk,800);return}

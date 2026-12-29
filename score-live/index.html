@@ -184,7 +184,7 @@ let ready=false,LN=[];
 // ===== 正式版資料：雲端（Firebase）＋這台電腦各存一份 =====
 // MODE：test＝只讀報名名單，修改都存在 scores/test；sim＝和「報名 APP 測試版」連動，用複製的名單；live＝正式
 // BASE：報名系統資料的位置（sim 用複製的那一份，不會動到真正的名單）
-const VER='12/29-5',MODE='live',TEST=MODE!=='live',SIM=MODE==='sim',LINK=MODE!=='test',ROOT={test:'scores/test',sim:'scores/sim/s',live:'scores'}[MODE],BASE=SIM?'scores/sim/app/':'',LS={test:'score_t_',sim:'score_s_',live:'score_'}[MODE],J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
+const VER='12/29-6',MODE='live',TEST=MODE!=='live',SIM=MODE==='sim',LINK=MODE!=='test',ROOT={test:'scores/test',sim:'scores/sim/s',live:'scores'}[MODE],BASE=SIM?'scores/sim/app/':'',LS={test:'score_t_',sim:'score_s_',live:'score_'}[MODE],J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
 const API='https://script.google.com/macros/s/AKfycbxsgDcINyj9LfuAEipn8J1YKPrTtBr0Bm1MPj29RRCeKuRb60ITretQ0PK2o4CL4XJV/exec';
 const FBC={apiKey:'AIzaSyAlUyBTmBcDBlYve5mlffHbfddtkvmseHA',authDomain:'neihu-bowling.firebaseapp.com',databaseURL:'https://neihu-bowling-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'neihu-bowling',appId:'1:174027473106:web:7ae77ce3063a20eb79ed0b'};
 const lget=k=>{try{return JP(localStorage.getItem(LS+k))}catch{return null}};
@@ -305,7 +305,7 @@ const frz1=async()=>{const me=NL;if(!me?.snap||!M||!M.got||st.rot)return;let cg=
  if(!Object.keys(v).some(k=>k.startsWith('se/')))(me.snap.lanes||[]).forEach(l=>{const x=LN24.indexOf(String(l?.lane||''));if(x>=0){const a=[...Array(8)].map((_,q)=>{const n=rn(l.p?.[q]);if(n)pof(n,l.p[q].endsWith('|F'));return n});if(a.some(Boolean))v['se/'+x]=J(a)}});
  // 斷網時改的名單還沒送出：改在今天的記分表上，不會寫進下一場
  if(me.q.length){const G=grid0();for(let x=0;x<12;x++)(JP(v['se/'+x],[])||[]).forEach((n,q)=>{G[x][q]=n?n+'|'+(PN.get(nk(n))?.w?'F':'M'):''});const[H]=qrun(G,me.q);H.forEach((a,x)=>{if(a.some(Boolean))v['se/'+x]=J(a.map(rn));else delete v['se/'+x]})}
- me.q=[];me.mq=[];nkeep();ldetach();M.put(v);rx=true;st.pq=[];yu=null;ytip='';lv(M.view());draw();rx=false;sync()};
+ const Q0=[...(me.mq||[]),...me.q];me.q=[];me.mq=[];nkeep();ldetach();M.put(v);rx=true;st.pq=[];yu=null;ytip='';lv(M.view());draw();rx=false;sync();atfz(Q0,me.k)};
 const lattach=()=>{if(!NL||!fb)return;if(!NL.lk||!today0(NL.k)||st.rot)return st.rot&&NL.lk?undefined:lattach1();
  // 比賽當天：先確認還沒輪道，才能讀寫那一天的名單
  if(SN?.k===NL.k&&SN.me===NL)return;snoff();const me=NL,r=fb.ref(`${BASE}attendance/lists/${NL.k}`);SN={k:NL.k,me,r,cb:r.on('value',s=>{if(NL!==me)return;const v=s.val();if(v&&!v.paused){me.snap=v;frz();return}me.snap=null;if(!me.ref)lattach1()},()=>{if(NL===me&&!me.ref)lattach1()})}};
@@ -335,7 +335,7 @@ let fob=false;async function follow(){const me=NL,d=me&&RD[DN(me.k)],t=twn();
   if(me.deny){if(J(me.src)!==J(N)){const G=folG(me.raw,me.src||me.raw,N);me.src=N;lgot(G)}}
   else{const v=(await fb.ref(spath(me.k)).get()).val(),S=v&&rawOf(v);if(!S||J(S)!==J(N)){let au={};await fb.ref(lpath(me.k)).transaction(v=>{if(!v)return v;const G=rawOf(v);au={};return lpack(folG(G,S||G,N,au))});if(LINK&&Object.keys(au).length)await fb.ref(`${ROOT}/auto/${me.k}`).update(au);await fb.ref(spath(me.k)).set(lpack(N))}}}catch{fob=false;if(NL===me&&!me.deny)ldeny();return}
  fob=false;if(NL!==me||J(rawOf(RD[DN(me.k)]))!==J(N))follow()}
-async function lflush(){if(!NL||!online||!NL.got||NL.busy)return;if(!NL.q.length){if(NL.mq?.length)mflush();return}if(!live()||NL.snap){NL.q=[];nkeep();ystat();return}if(NL.lk&&!NL.cut)return lflush2();
+async function lflush(){if(!NL||!online||!NL.got||NL.busy)return;if(!NL.q.length){if(NL.mq?.length)mflush();return}if(!live()||NL.snap){const Q0=NL.q;NL.q=[];nkeep();ystat();if(NL.lk)atfz(Q0,NL.k);return}if(NL.lk&&!NL.cut)return lflush2();
  const me=NL,Q=[...NL.q];NL.busy=true;try{const r=await fb.ref(lpath(NL.k)).transaction(v=>{if(!v)return v;return lpack(qrun(rawOf(v),Q)[0])});if(r.committed){if(me.cut)me.mq.push(...Q);me.q=me.q.filter(b=>!Q.includes(b));if(NL===me){NL.busy=false;lgot(rawOf(r.snapshot.val()));nkeep()}}}catch{me.deny=true}me.busy=false;ystat();if((me.q.length||me.mq?.length)&&!me.deny)kick()}
 
 // ----- 連動：把更動寫進報名系統的名單 -----
@@ -368,9 +368,22 @@ const soft=(G,B)=>{G=G.map(a=>[...a]);const find=n=>{for(let x=0;x<12;x++){const
  const R=[];for(const o of B){const n=rn(o.t);if(!n||find(n)||F.includes(n)&&!H[n])continue;const v=H[n]?.[2]||o.t;if(!G[o.x][o.q])G[o.x][o.q]=v;else R.push([o,v,H[n]])}
  for(const[o,v,h]of R){if(h&&!G[h[0]][h[1]]){G[h[0]][h[1]]=v;continue}const x=[o.x,...G.keys()].find(x=>G[x].includes('')&&(x===o.x||G[x].some(Boolean)));if(x>=0)G[x][G[x].indexOf('')]=v}return G};
 async function mflush(){const me=NL,Q=[...me.mq];me.busy=true;let done=[];try{const s=real8()>me.k?1:(await fb.ref(`${BASE}attendance/lists/${me.k}`).get()).val();
+  if(s&&s!==1&&!s.paused)atfz(Q,me.k);
   if(!s||s.paused){const r=await fb.ref(`${BASE}data/${DN(me.k)}`).transaction(v=>{done=[];if(!v)return v;let L=v;for(const B of Q){const A=rawOf(L),H=soft(A,B),b=[];for(let i=0;i<12;i++)for(let q=0;q<8;q++)if(rn(A[i][q])!==rn(H[i][q]))b.push({x:i,q,f:A[i][q],t:H[i][q]});if(!b.length)continue;const[N,D]=lapply(L,[b]);L=N;done.push(...D)}return done.length?L:undefined});if(r.committed&&done.length){llog(me.k,done);lsheet(me.k,r.snapshot.val())}}
   me.mq=me.mq.filter(b=>!Q.includes(b));if(NL===me)nkeep()}catch{me.deny=true;setTimeout(()=>{if(NL===me){me.deny=false;kick()}},2e4)}
  me.busy=false;ystat();if((me.q.length||me.mq.length)&&!me.deny)kick()}
+// 出席統計：輪道後在今天的記分表加人、刪人，就請後台照著改（一次一筆，斷網先留著；重送不會重複）。只算隊員；刪除時已經有成績的，出席保留
+let ATN='',aqb=false,aqt=0;const aqr=()=>LINK?lget('aq')||[]:[],aqw=L=>L.length?lput('aq',L):ldel('aq'),aton=()=>LINK&&lnk()&&!!st.rot&&!!ys().now,atp=()=>aton()?new Map(RS().map(p=>[p.id,zfind(p.id)])):null;
+const atadd=(R,k)=>{if(R.length)aqw([...aqr(),...R.map(o=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),k,by:mynm(),...o}))])},atsc=p=>p.g.some(x=>x!=='');
+const atq=A=>{ATN='';if(!A||!aton())return;const B=atp(),R=[],K=[];for(const id of A.keys()){const p=P[id-1];if(B.has(id)||p.guest)continue;if(atsc(p))K.push(p.nm);else R.push({op:'remove',n:p.nm})}for(const[id,[x,q]]of B)if(!A.has(id)&&!P[id-1].guest)R.push({op:'add',n:P[id-1].nm,x,q});
+ if(R.length)ATN='出席統計更新中…';else if(K.length)ATN='已有成績，出席保留';atadd(R,ys().k);if(R.length)kick(50)};
+// 輪道時還沒送出去的修改（斷網、剛好同時）：名單已經改在今天的記分表，出席也補上
+const atfz=async(Q,k)=>{if(!Q.length||!LINK||!today0(k))return;await new Promise(f=>setTimeout(f,1500));let s=null;for(let i=0;i<5&&!s;i++){if(i)await new Promise(f=>setTimeout(f,3e3));if(!aton()||ys().k!==k)continue;try{s=(await fb.ref(`${BASE}attendance/lists/${k}`).get()).val()}catch{}}if(!s||s.paused||!aton()||ys().k!==k)return;const N=new Set();for(const B of Q)for(const o of B)for(const v of[o.f,o.t])if(rn(v))N.add(rn(v));const I=new Set([...(s.lanes||[]).flatMap(l=>Object.values(l?.p||{})),...(s.extra||[])].map(rn)),R=[];for(const n of N){const p=PN.get(nk(n));if(!p||p.guest)continue;const on=RS().includes(p);if(on&&!I.has(n)){const[x,q]=zfind(p.id);R.push({op:'add',n,x,q})}else if(!on&&I.has(n)&&!atsc(p))R.push({op:'remove',n})}atadd(R,k);if(R.length)kick(50)};
+const atsim=async o=>{let e='';await fb.ref(`${BASE}attendance/lists/${o.k}`).transaction(v=>{e='';if(!v)return v;const has=v.lanes.some(l=>Object.values(l.p||{}).some(s=>rn(s)===o.n))||(v.extra||[]).some(s=>rn(s)===o.n);if(o.op==='add'){if(has){e='已經在當天名單中';return}const l=o.x>=0&&v.lanes.find(l=>l.lane===LN24[o.x]),z=o.n+'|'+(PN.get(nk(o.n))?.w?'F':'M');if(l){l.p=[...Array(8)].map((_,q)=>l.p?.[q]||'');if(l.p[o.q]){e='這個位置已經有人';return}l.p[o.q]=z}else v.extra=[...(v.extra||[]),z];return v}
+  if(!has){e='已經不在當天名單中';return}v.lanes.forEach(l=>{for(const q in l.p||{})if(rn(l.p[q])===o.n)l.p[q]=''});v.extra=(v.extra||[]).filter(s=>rn(s)!==o.n);return v});return e?{status:'error',message:e}:{status:'success'}};
+async function aflush(){if(aqb||!LINK||!online||(!SIM&&!ME?.key))return;const o=aqr()[0];if(!o)return;aqb=true;clearTimeout(aqt);let again=0;try{const r=SIM?await atsim(o):await Promise.race([api('attendEdit',{adminKey:ME.key,by:o.by,date:o.k,op:o.op,name:o.n,...(o.x>=0?{lane:LN24[o.x],slot:o.q+1}:{})}),new Promise((_,n)=>setTimeout(n,45e3))]),m=String(r?.message||''),ok=r?.status==='success'||/已經在當天名單中|已經不在當天名單中/.test(m),L=aqr();
+  if(!ok&&(!m||/繁忙|需要管理密碼/.test(m)))again=1;else if(!ok&&/這個位置已經有人/.test(m)&&o.x>=0){aqw(L.map(z=>z.id===o.id?{...z,x:-1}:z))}else{aqw(L.filter(z=>z.id!==o.id));if(ok){if(ATN==='出席統計更新中…'&&!aqr().length)ATN='出席統計已更新 ✅'}else{ATN='⚠️ 出席統計沒有更新，請到出席統計頁面修改';const t=`出席統計沒有更新：${o.op==='add'?'加上':'取消'} ${o.n}（${m}）`;warnMsg(t+'，請到出席統計頁面修改。');if(M&&ys().k===o.k){zlog(t);sync()}}}}catch{again=1}
+ aqb=false;ystat();ynote();if(again)aqt=setTimeout(aflush,2e4);else if(aqr().length)aflush()}
 // 關閉連動：從目前的記分表開始用自己的一份；src 記住開始時的名單，之後才知道操作的人改了什麼
 const lkoff=async()=>{const k=NL?.k,on=live()&&NL?.lk&&(NL.got||NL.had);if(!on)return;const T=lview(),S=NL.cut?T:NL.raw,U={[`${ROOT}/list`]:null,[`${ROOT}/src`]:null,[`${ROOT}/auto`]:null};YS.forEach(y=>ldel('l:'+y.k));lput('l:'+k,{raw:T,q:[],src:S});
  const p=fb?.ref().update(U).then(()=>fb.ref().update({[`${ROOT}/list/${k}`]:lpack(T),[spath(k)]:lpack(S)})).catch(()=>{});if(online)await Promise.race([p,new Promise(r=>setTimeout(r,4000))])};
@@ -384,7 +397,7 @@ const lkapp=(C,L)=>{let G=C.map(a=>[...a]);let on=[...L];const bad=new Map();for
 // 別台已經固定今天的名單，這台還留著固定前存的座位：不能蓋過去；這台斷網時改的名單，改在固定後的名單上
 const mfix=m=>{if(!m.rem['f/rot'])return;for(const k in m.out)if(k.startsWith('se/')&&m.out[k].z)delete m.out[k];
  if(!NL?.lk||!NL.q.length||!m.path.endsWith(NL.k))return;const v=m.view(),G=grid0(),A=J;for(let x=0;x<12;x++)(JP(v['se/'+x],[])||[]).forEach((n,q)=>{G[x][q]=n?n+'|'+(PN.get(nk(n))?.w?'F':'M'):''});
- const[H]=qrun(G,NL.q);H.forEach((a,x)=>{if(A(a)!==A(G[x]))m.out['se/'+x]={v:J(a.map(rn)),b:m.rem['se/'+x]??null,off:false,t:Date.now(),z:0}});NL.q=[];nkeep()};
+ const[H]=qrun(G,NL.q);H.forEach((a,x)=>{if(A(a)!==A(G[x]))m.out['se/'+x]={v:J(a.map(rn)),b:m.rem['se/'+x]??null,off:false,t:Date.now(),z:0}});const Q0=[...(NL.mq||[]),...NL.q];NL.q=[];nkeep();atfz(Q0,NL.k)};
 // 開關改變：換成另一份名單
 const relink=()=>{if(!M||!ready)return;const id=st.sc;M.keep();M.detach();ldetach(1);M=null;ygo(id)};
 
@@ -428,8 +441,8 @@ function sync(){if(rx||!M||!ready)return;const x=ys();
  if(yro()){const v=M.view(),c=fl(),k0=k=>/^(pc|log)\//.test(k),o={};for(const k in v)if(!k0(k))o[k]=v[k];for(const k in c)if(k0(k))o[k]=c[k];M.put(o);return}
  if(live()&&NL&&st.se){const A=lview(),B=se2g(),b=[];for(let i=0;i<12;i++)for(let q=0;q<8;q++)if(rn(A[i][q])!==rn(B[i][q]))b.push({x:i,q,f:A[i][q],t:B[i][q]});if(b.length){NL.q.push(b);nkeep();kick(50)}}
  M.put(fl());if(!x.past&&SD)SD.put(sf())}
-const flushAll=()=>{SD?.flush();LG?.flush();M?.flush();lflush()};
-const ywaitn=()=>(M?.left()||0)+(SD?.left()||0)+(LG?.left()||0)+(NL?.q.length||0);
+const flushAll=()=>{SD?.flush();LG?.flush();M?.flush();lflush();aflush()};
+const ywaitn=()=>(M?.left()||0)+(SD?.left()||0)+(LG?.left()||0)+(NL?.q.length||0)+aqr().length;
 // 日期下面的儲存狀態
 const ystat=()=>{const w=ywaitn(),d=M?.deny||SD?.deny||NL?.deny,s=lfail?['⚠️ 電腦存不下',1]:!online?['⏳ 網路中斷',0]:d?['⚠️ 只存在電腦',1]:w?['⏳ 等待上傳',0]:['✅ 已儲存',0],e=$('y_v');if(e)e.textContent=s[0];const m=lfail?'⚠️ 這台電腦的空間不足，請不要關掉這一頁':!online?'⏳ 網路中斷，分數先存在這台電腦':d?'⚠️ 雲端還沒開放寫入，分數只存在這台電腦':'';$('y_w').className=m?'on':'';$('y_w').textContent=m};
 const yb=()=>{sync();const x=ys();$('y_b').innerHTML=`<span>${x.y===+today8().slice(0,4)?'':x.y+'/'}${x.d}</span><span id="y_v"></span>`;ystat();yrset();ynote()};
@@ -890,16 +903,16 @@ const zst=(x,q)=>`${LN[x]} 道第 ${q+1} 位`,zfind=id=>{const S=seats();for(con
 const zpend=()=>{if(!ys().now||st.rot)return[];const R=new Set(RS().map(p=>p.id));return(st.pq||[]).filter(([id,a])=>a>0===R.has(id)).map(x=>x[1]>0?[x[0],1,...zfind(x[0])]:x)};
 // 把目前的位置定下來，之後才不會因為增減人而重排
 const zfix=()=>{};
-const zsy=()=>LINK&&!lnk()&&live()?'只改記分表（沒有連動）':zrot()?'只改今天的記分表（輪道後不再同步）':ys().past?'只改這一場的記分表':!online?'網路恢復後同步到報名 APP':'同步到報名 APP';
+const zsy=()=>LINK&&!lnk()&&live()?'只改記分表（沒有連動）':zrot()&&ATN?'只改今天的記分表，'+ATN:zrot()?'只改今天的記分表（輪道後不再同步）':ys().past?'只改這一場的記分表':!online?'網路恢復後同步到報名 APP':'同步到報名 APP';
 // 操作者改名單都走這裡：留一份可以復原
 function zchg(t,f){const o={se:JSON.parse(JSON.stringify(st.se)),open:st.open,n:st.n,rn:st.rn,pq:st.pq};
- zfix();f();st.n=st.rn=RS().length;yu={t,o};ytip='';pbon();zlog(t);draw();zchk()}
+ const A0=atp();zfix();f();st.n=st.rn=RS().length;yu={t,o};ytip='';atq(A0);pbon();zlog(t);draw();zchk()}
 const zlog=t=>{st.lgm[lkey()]=J([tstamp(),mynm(),t])},lgl=()=>Object.keys(st.lgm).sort().map(k=>JP(st.lgm[k])).filter(Boolean);
 // 今天原本在名單上、被移除又加回來的人，分數、標會和報到保留
 const zput=(id,x,q,ci)=>{const p=P[id-1];if(!st.kp?.[id]){p.g=p.g.map((_,k)=>st.ed[id+'-'+k]='');p.mk=st.mk[id]=0}p.ci=st.ci[id]=ci;(st.se[x]??=Array(8).fill(0))[q]=id};
 // 取消按鈕的名稱跟著剛才的動作
 const zun=t=>'取消'+(t.match(/^(刪除|加入) /)?.[1]||(t.endsWith(' 對調')?'對調':'移動'));
-const zundo=()=>{const{t,o}=yu,s=!zrot()&&!ys().past&&(!LINK||lnk());yu=null;Object.assign(st,o);zlog(`${zun(t)}：${t}`);draw();if(zchk())return;warnMsg(`已${zun(t)}${s?'，報名 APP 也會跟著改回來':''}。`)};
+const zundo=()=>{const{t,o}=yu,s=!zrot()&&!ys().past&&(!LINK||lnk()),A0=atp();yu=null;Object.assign(st,o);atq(A0);zlog(`${zun(t)}：${t}`);draw();if(zchk())return;warnMsg(`已${zun(t)}${s?'，報名 APP 也會跟著改回來':ATN?'，出席統計也會跟著改回來':''}。`)};
 // 座位圖：移動、換位、看報名 APP 的名單共用
 const zmap=(S,f)=>`<div class="zg">${Object.keys(S).map(x=>`<div><b>${LN[x]}</b>${S[x].map((id,q)=>f(+x,q,id?P[id-1]:null)).join('')}</div>`).join('')}</div>`;
 function zmove(){const p=P[cur],[a,b]=zfind(p.id);zm='m';$('z_h').textContent=`${p.nm}：移動／換位`;$('z_s').textContent=`目前在 ${zst(a,b)}。點空位就移過去，點名字就和他對調。分數、標會和報到都跟著人走。`;

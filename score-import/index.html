@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>內湖隊 匯入成績</title>
+<script src="../score/firebase-app-compat.js"></script><script src="../score/firebase-auth-compat.js"></script><script src="../score/firebase-database-compat.js"></script>
+<style>body{font:20px/1.6 "Microsoft JhengHei",sans-serif;max-width:760px;margin:30px auto;padding:0 16px;color:#17302a}h1{font-size:28px}button,input::file-selector-button{font:inherit;font-weight:700;min-height:48px;padding:0 20px;border-radius:8px;border:1px solid #0c4a3e;background:#0c4a3e;color:#fff;cursor:pointer}button:disabled{opacity:.4;cursor:default}li.bad{color:#c00000;font-weight:700}#m{font-weight:700;white-space:pre-wrap}</style></head><body>
+<h1>匯入比賽成績</h1><p>1. 選擇成績檔　<input type="file" id="f" accept=".json" disabled></p><ul id="l"></ul><p>2. 全部都是 ✅ 才能匯入　<button id="go" disabled>正式匯入</button></p><p id="m" role="status">連線中…</p>
+<script>
+const FBC={apiKey:'AIzaSyAlUyBTmBcDBlYve5mlffHbfddtkvmseHA',authDomain:'neihu-bowling.firebaseapp.com',databaseURL:'https://neihu-bowling-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'neihu-bowling',appId:'1:174027473106:web:7ae77ce3063a20eb79ed0b'};const $=i=>document.getElementById(i),J=JSON.stringify,JP=x=>{try{return JSON.parse(x)}catch{return null}};let db,O=null,U=null;const say=t=>$('m').textContent=t;
+const stable=x=>x&&typeof x==='object'?Array.isArray(x)?x.map(stable):Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x,get=async p=>(await db.ref(p).get()).val();
+(async()=>{try{firebase.initializeApp(FBC);db=firebase.database();if(window.SCORE_EMU)db.useEmulator('127.0.0.1',window.SCORE_EMU,{mockUserToken:{sub:'t'}});else await firebase.auth().signInAnonymously();await get('scores/idx');$('f').disabled=false;say('請選擇成績檔。')}catch(e){say('⚠️ 連不上資料庫，請確認網路後重新整理。')}})();
+$('f').onchange=async()=>{$('go').disabled=true;U=null;$('l').replaceChildren();const file=$('f').files[0];if(!file)return;say('核對中…');const R=[],ok=(b,t)=>{R.push(!!b);const li=document.createElement('li');li.textContent=(b?'✅ ':'⚠️ ')+t;if(!b)li.className='bad';$('l').append(li)};
+ try{O=JP(await file.text());if(O?.type!=='內湖隊成績匯入'||!/^\d{4}-\d\d-\d\d$/.test(O.date)){say('⚠️ 這不是成績匯入檔。');return}
+  const[old,ix,tm0,it0,tl,mb]=await Promise.all([get('scores/m/'+O.date),get('scores/idx/'+O.date),get('scores/set/tm'),get('scores/set/items'),get('scores/set/tl'),get('members')]);
+  ok(!old&&!ix,old||ix?`${O.date} 在正式記分頁已經有資料，不會覆蓋`:`${O.date} 還沒有資料，可以匯入`);
+  const C=O.check,N=Object.keys(C),m=O.m,seat=m.se.flatMap(x=>JP(x)).filter(Boolean);
+  ok(N.length===O.n&&seat.length===O.n&&new Set(seat).size===O.n&&seat.every(n=>C[n]),`${O.n} 人，每人一個位子`);
+  const bt=N.filter(n=>m.s[n]?.length!==O.want.G||m.s[n].reduce((a,b)=>a+b,0)+C[n][2]!==C[n][3]);ok(!bt.length,bt.length?`總分不合：${bt.join('、')}`:'五局加起來再加「加分」，和 Excel 的總分全部相同');
+  ok(Object.keys(m.mk).length===O.mk,`標會 ${O.mk} 人`);
+  const M=new Map(Object.values(mb||{}).filter(x=>x?.name).map(x=>[String(x.name).trim(),x])),bm=N.filter(n=>!M.has(n)||String(M.get(n).code)!==String(C[n][0])||/女|F/i.test(String(M.get(n).gender))!==!!C[n][1]);ok(!bm.length,bm.length?`和隊員資料的姓名、代號或性別不同：${bm.join('、')}`:'姓名、代號、性別和隊員資料全部相同');
+  const T=JP(tm0)?.[0],e=T?.ev?.find(x=>x.n===O.ev),I=JP(it0),mk=I?.find(x=>x.n==='標會')||I?.[0],w=O.want;
+  if(!e||!mk)ok(false,`正式記分頁找不到「${O.ev}」的設定`);else{const t=[...e.t].filter(x=>x.a<=O.n).sort((a,b)=>b.a-a.a)[0],p=(t?.p||[]).map(Number).filter(x=>x>0),h=n=>e.x.find(x=>x.n===n)?.v,b=[...e.b.r].filter(x=>O.mk>x.n).sort((x,y)=>y.n-x.n)[0]?.p,d=[];
+   if(e.G!==w.G)d.push('局數');if(+e.fee!==w.fee)d.push('報名費');if(+e.bid!==w.bid)d.push('標會每人');if(J(p)!==J(w.p))d.push(`名次獎金（${p}）`);for(const k of['三高','單高'])if(+h(k)!==w[k])d.push(k);if(J(e.w.slice(0,3).map(Number))!==J(w.w))d.push('女子組獎金');if(J((b||[]).map(Number))!==J(w.b))d.push('標會比例');ok(!d.length,d.length?`「${O.ev}」的設定和 Excel 不同：${d.join('、')}`:`「${O.ev}」的報名費、獎金、標會設定和 Excel 相同`);
+   const doc={...m,mk:Object.fromEntries(Object.keys(m.mk).map(n=>[n,mk.id])),f:{...m.f,ev:J([T.id,e.id]),cfg:J({h:T.h,ev:e,items:I,tl:+tl||24})}};if(R.every(Boolean))U={['scores/m/'+O.date]:doc,['scores/idx/'+O.date]:J([O.ev,O.n])}}
+  $('go').disabled=!U;say(U?'核對都正確，請按「正式匯入」。':'有不同的地方，不能匯入。請把上面的紅字告訴我。')}catch(e){console.warn(e);say('⚠️ 核對沒有完成，請重新整理再試一次。')}};
+$('go').onclick=async()=>{const u=U;if(!u)return;U=null;$('go').disabled=true;$('f').disabled=true;say('匯入中…');try{if(await get('scores/m/'+O.date)){say('⚠️ 這一天剛剛已經有資料，沒有匯入。');return}await db.ref().update(u);const a=await get('scores/m/'+O.date);say(J(stable(a))===J(stable(u['scores/m/'+O.date]))?`✅ 已匯入 ${O.date} ${O.ev} ${O.n} 人，讀回來核對完全相同。\n請打開正式記分頁，按日期選 ${+O.date.slice(5,7)}/${+O.date.slice(8)} 查看。`:'⚠️ 已寫入，但讀回來核對不同，請告訴我。')}catch(e){console.warn(e);say('⚠️ 沒有匯入成功，資料沒有變動。請重新整理再試一次。')}};
+</script></body></html>

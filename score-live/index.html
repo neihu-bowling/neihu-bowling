@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
-<meta name="robots" content="noindex"><title>內湖隊記分・正式連動試用</title>
-<link rel="icon" href="../score/icon.png"><link rel="apple-touch-icon" href="../score/icon.png"><link rel="stylesheet" href="../score/fonts.css">
+<meta name="robots" content="noindex"><title>內湖隊記分</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="../score/icon.png"><link rel="apple-touch-icon" href="../score/icon.png"><link rel="stylesheet" href="../score/fonts.css">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{--n1:#efe6fb;--n2:#cfbcef;--n3:#8468bb;color-scheme:light;--g:#0c4a3e;--line:#c9d3cf;--ink:#14201d}
@@ -184,7 +184,7 @@ let ready=false,LN=[];
 // ===== 正式版資料：雲端（Firebase）＋這台電腦各存一份 =====
 // MODE：test＝只讀報名名單，修改都存在 scores/test；sim＝和「報名 APP 測試版」連動，用複製的名單；live＝正式
 // BASE：報名系統資料的位置（sim 用複製的那一份，不會動到真正的名單）
-const VER='連動 12/29-3',MODE='live',TEST=MODE!=='live',SIM=MODE==='sim',LINK=MODE!=='test',ROOT={test:'scores/test',sim:'scores/sim/s',live:'scores'}[MODE],BASE=SIM?'scores/sim/app/':'',LS={test:'score_t_',sim:'score_s_',live:'score_'}[MODE],J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
+const VER='12/29-4',MODE='live',TEST=MODE!=='live',SIM=MODE==='sim',LINK=MODE!=='test',ROOT={test:'scores/test',sim:'scores/sim/s',live:'scores'}[MODE],BASE=SIM?'scores/sim/app/':'',LS={test:'score_t_',sim:'score_s_',live:'score_'}[MODE],J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
 const API='https://script.google.com/macros/s/AKfycbxsgDcINyj9LfuAEipn8J1YKPrTtBr0Bm1MPj29RRCeKuRb60ITretQ0PK2o4CL4XJV/exec';
 const FBC={apiKey:'AIzaSyAlUyBTmBcDBlYve5mlffHbfddtkvmseHA',authDomain:'neihu-bowling.firebaseapp.com',databaseURL:'https://neihu-bowling-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'neihu-bowling',appId:'1:174027473106:web:7ae77ce3063a20eb79ed0b'};
 const lget=k=>{try{return JP(localStorage.getItem(LS+k))}catch{return null}};
@@ -962,7 +962,7 @@ const slog=()=>{const L=Object.entries(LG?.view()||{}).sort((a,b)=>a[0]<b[0]?1:-
 // ===== 和報名系統連動的開關 =====
 const lkui=()=>{$('lk_w').hidden=$('ng_w').hidden=!LINK;$('ng').checked=st.ng!==false;$('ng').disabled=!lnk();$('ng_s').textContent=!lnk()?'要開啟連動才有作用。':st.ng!==false?'網頁取消和 LINE -1 都會請他找現場幹部。幹部可以刪除；10:00 以後可以請下週的假。':'已報到的人也可以自己請假。';$('lk').checked=lnk();$('lk_s').textContent=lnk()?'加人、刪除、移動、換位，報名 APP 會馬上跟著改。':'只讀取報名 APP 的名單，這裡的修改不會送出去。'};
 let lkd=null;const lkset=v=>{st.lk=v;slpush(`和報名系統連動：${v?'關 → 開':'開 → 關'}`);SD.put(sf())};
-// 正式連動試用：打開連動前先備份整份名單（雲端 scores/bak 一份、這台電腦一份），之後可以按鈕比對
+// 正式版：打開連動前先備份整份名單（雲端 scores/bak 一份、這台電腦一份），之後可以按鈕比對
 const bflat=v=>{const m={};for(const d of['mon','thu']){const L=v?.[d]?Object.values(v[d]):[];L.forEach(l=>pl8(l?.players).forEach((p,q)=>{if(p&&p.name)m[`${d==='mon'?'週一':'週四'} ${l.lane} 道第 ${q+1} 位`]=(p.isReserved?'🔒':'')+p.name}))}return m};
 const lbak=async()=>{const v=(await fb.ref('data').get()).val();if(!v)throw 0;const t=twn().toISOString(),k=t.slice(0,19).replace(/\D/g,'');await fb.ref(`scores/bak/${k}`).set(J(v));lput('bak',{t:`${+t.slice(5,7)}/${+t.slice(8,10)} ${t.slice(11,16)}`,v})};
 const bcmp=async()=>{const o=lget('bak');if(!o)return'還沒有備份，打開連動時會自動備份。';if(!online)return'要有網路才能比對。';let a=bflat(o.v),b;try{b=bflat((await fb.ref('data').get()).val())}catch{return'讀不到報名系統的名單，請再試一次。'}const D=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>a[k]!==b[k]);return D.length?`和 ${o.t} 備份不同的有 ${D.length} 個位置：\n`+D.map(k=>`${k}：${a[k]||'空位'} → ${b[k]||'空位'}`).join('\n'):`✅ 和 ${o.t} 的備份完全一樣（共 ${Object.keys(b).length} 個位置有人或保留）。`};
@@ -994,7 +994,13 @@ const simback=async()=>{const k=ys().k,v=(await fb.ref(`${BASE}data/${DN(k)}`).g
  const m=(await fb.ref(`${ROOT}/m/${k}`).get()).val();for(const p of['f/rot','se'])if(m)U[`${ROOT}/m/${k}/${p}`]=null;tsim=null;delete CUTS[k];ldel('c:'+k);ldel('d:'+k);CB=null;await fb.ref().update({...U,[cutp(k)]:null,[`${BASE}attendance/lists/${k}`]:null,[`${ROOT}/keep`]:1});relink();tsb()};
 // 連動測試的「當作輪道」：先存當天名單，再把所有人往後移一組球道，和報名系統輪道的順序相同
 const simrot=async()=>{const k=ys().k,v=(await fb.ref(`${BASE}data/${DN(k)}`).get()).val(),G=rawOf(v);await fb.ref(`${BASE}attendance/lists/${k}`).set({date:k,paused:false,lanes:G.map((a,x)=>({lane:LN24[x],p:a}))});await fb.ref(`${BASE}data/${DN(k)}`).set(LN24.map((lane,x)=>({lane,players:pl8((Array.isArray(v)?v:Object.values(v)).find(l=>l&&l.lane===LN24[(x+11)%12])?.players)})))};
-let rdn=false;async function reads(){if(rdn)return;rdn=true;if(SIM)await simseed().catch(()=>{});
+// 正式版第一次打開：把測試版（/score/）的設定帶過來一次。先備份正式版原來的設定，連動開關不動
+const SFN={tm:'賽事、獎金和規則',items:'報到標會項目',tl:'球道',pt:'列印標題',rh:'名次表顯示'};let impt='';
+const setimp=async()=>{if((await fb.ref('scores/imp').get()).val())return;const[a,b,c]=(await Promise.all(['scores/test/set','scores/set','scores/sim/s/set'].map(p=>fb.ref(p).get()))).map(x=>x.val()||{});if(a.tm===undefined)return;
+ const nz=(k,v)=>{if(v===undefined||v===null)return null;if(k!=='tm')return String(v);const T=JP(v)||[];T.forEach(t=>t.ev.forEach(e=>{delete e.rv;if(typeof e.r==='string'&&!/第二[會標]/.test(e.r))e.r=e.r.replace('甲標可加8分限一次。','甲標可加8分限一次、\n　　甲標第二會減10分。')}));return J(T)};
+ const U={'scores/imp':twn().toISOString().slice(0,19),[`scores/bak/set_${Date.now()}`]:J(b)},K=Object.keys(SFN).filter(k=>a[k]!==undefined),ch=K.filter(k=>nz(k,a[k])!==nz(k,b[k])),df=K.filter(k=>nz(k,c[k])!==null&&nz(k,a[k])!==nz(k,c[k]));for(const k of K)U['scores/set/'+k]=a[k];await fb.ref().update(U);
+ const n=x=>x.map(k=>SFN[k]).join('、');impt=`✅ 已帶入測試版的設定${ch.length?'：'+n(ch):'（內容和原來相同）'}。`+(df.length?`\n⚠️「連動測試版」裡的${n(df)}和測試版不同，沒有帶入。`:'');slpush('帶入測試版的設定');tsb()};
+let rdn=false;async function reads(){if(rdn)return;rdn=true;if(SIM)await simseed().catch(()=>{});if(MODE==='live')setimp().catch(()=>{});
  fb.ref('members').on('value',s=>{const L=mpick(s.val());if(!L.length)return;lput('mb',L);mapply(L);if(ready&&M){pbon();rx=true;draw();rx=false;sync()}go()},()=>{});
  if(SIM)fb.ref(`${ROOT}/cut`).on('value',s=>{CUTS=Object.fromEntries(Object.keys(s.val()||{}).map(k=>[k,1]));if(NL&&!CUTS[NL.k]&&NL.cut)tsim=null;recut();tsb()},()=>{});
  fb.ref(BASE+'config').on('value',s=>{const v=s.val()||{};OC=Object.fromEntries(['openLanes','monOpenLanes','thuOpenLanes','monPauseDate','thuPauseDate'].filter(k=>v[k]!==undefined).map(k=>[k,v[k]]));lput('cf',OC);if(ready){reys();rx=true;draw();rx=false}go()},()=>{});
@@ -1002,9 +1008,10 @@ let rdn=false;async function reads(){if(rdn)return;rdn=true;if(SIM)await simseed
  fb.ref(`${ROOT}/idx`).on('value',s=>{IDX=s.val()||{};lput('ix',IDX);if(ready){reys();if($('y_d').open)ylist()}},()=>{})}
 // 測試列：試報到、時間、隔天
 const nraw=G=>G.flat().filter(Boolean).length,tsn=()=>{const b=SIM&&$('ts').querySelector('[data-t=rot]');if(b){const x=st.rot&&ys().now?'取消輪道，兩邊都回到輪道前':'當作報名 APP 輪道';if(b.textContent!==x)b.textContent=x}const e=$('tsn');if(!e||!NL)return;const d=RD[DN(NL.k)],t=twn(),z=n=>String(n).padStart(2,'0');e.textContent=`${ys().d} ${SIM?'報名 APP 測試版':'報名系統'} ${d?nraw(rawOf(d)):'讀取中'} 人・記分表 ${st.n} 人（${z(t.getUTCHours())}:${z(t.getUTCMinutes())}:${z(t.getUTCSeconds())} 更新）${NL.cut&&!st.rot?'　已過 10:00：記分表不再跟著報名 APP 變動，這裡的修改仍會送過去':''}${st.rot&&!SIM?'　⚠️ 試用已輪道，名單不再跟著報名變動，按「照實際時間」恢復':''}`};
-const tsb=()=>{if(MODE==='live'){$('ts').hidden=false;$('ts').innerHTML=`<b>正式連動試用（${VER}）</b><b id="tsl"></b><button data-t="cmp">和試用前比對</button><pre id="tsc" hidden></pre>`;const f=()=>{const o=lnk(),e=$('tsl'),x=o?'連動：開。在這裡加人、刪除、移動，會馬上改到真正的報名 APP。':'連動：關。在這裡的修改不會送到報名 APP。';if(e.textContent!==x){e.textContent=x;$('ts').style.background=o?'#ffd0c2':''}};f();clearInterval(tsb.t);tsb.t=setInterval(f,500);return}$('ts').hidden=!TEST;if(!TEST)return;if(SIM){$('ts').innerHTML=`<b>測試版（${VER}）</b><span>和「報名 APP 測試版」雙向連動，用複製的名單，不會影響真正的報名系統。</span><b id="tsn"></b><a href="app.html" target="_blank">開啟報名 APP 測試版</a><button data-t="ci">全部報到</button><button data-t="mk">全部標會</button><button data-t="600">當作 10:00</button><button data-t="rot">${st.rot?'取消輪道，兩邊都回到輪道前':'當作報名 APP 輪道'}</button><button data-t="nx">當作隔天</button><button data-t="0">照實際時間</button><button data-t="cl">清除這一場，重新複製名單</button>`;tsn();return}const h=tsim===null?'照實際時間':tsim>=600?'當作 10:00':'當作 9:30';$('ts').innerHTML=`<b>測試版 ${VER}</b><span>名單會跟著報名系統變動，在這裡怎麼改都不會影響報名系統。目前：${tday?'當作隔天':h}</span><b id="tsn"></b><button data-t="0">照實際時間</button><button data-t="570">當作 9:30</button><button data-t="600">當作 10:00</button><button data-t="ci">全部報到</button><button data-t="mk">全部標會</button><button data-t="nx">當作隔天</button><button data-t="cl">清除這一場，重新複製名單</button>`;tsn()};
+const tscs=x=>{const p=$('tsc');p.hidden=false;p.textContent=x;p.style.cssText='flex-basis:100%;margin:0;font:inherit;font-weight:700;white-space:pre-wrap;max-height:200px;overflow:auto'};
+const tsb=()=>{if(MODE==='live'){$('ts').hidden=false;$('ts').innerHTML=`<b>正式版 ${VER}</b><b id="tsl"></b><button data-t="cmp">和連動前比對</button><pre id="tsc" hidden></pre>`;if(impt)tscs(impt);const f=()=>{const o=lnk(),e=$('tsl'),x=o?'連動：開。在這裡加人、刪除、移動，會馬上改到真正的報名 APP。':'連動：關。在這裡的修改不會送到報名 APP。';if(e.textContent!==x){e.textContent=x;$('ts').style.background=o?'#ffd0c2':''}};f();clearInterval(tsb.t);tsb.t=setInterval(f,500);return}$('ts').hidden=!TEST;if(!TEST)return;if(SIM){$('ts').innerHTML=`<b>測試版（${VER}）</b><span>和「報名 APP 測試版」雙向連動，用複製的名單，不會影響真正的報名系統。</span><b id="tsn"></b><a href="app.html" target="_blank">開啟報名 APP 測試版</a><button data-t="ci">全部報到</button><button data-t="mk">全部標會</button><button data-t="600">當作 10:00</button><button data-t="rot">${st.rot?'取消輪道，兩邊都回到輪道前':'當作報名 APP 輪道'}</button><button data-t="nx">當作隔天</button><button data-t="0">照實際時間</button><button data-t="cl">清除這一場，重新複製名單</button>`;tsn();return}const h=tsim===null?'照實際時間':tsim>=600?'當作 10:00':'當作 9:30';$('ts').innerHTML=`<b>測試版 ${VER}</b><span>名單會跟著報名系統變動，在這裡怎麼改都不會影響報名系統。目前：${tday?'當作隔天':h}</span><b id="tsn"></b><button data-t="0">照實際時間</button><button data-t="570">當作 9:30</button><button data-t="600">當作 10:00</button><button data-t="ci">全部報到</button><button data-t="mk">全部標會</button><button data-t="nx">當作隔天</button><button data-t="cl">清除這一場，重新複製名單</button>`;tsn()};
 new MutationObserver(()=>tsn()).observe($('hcn2'),{childList:true});
-$('ts').onclick=async e=>{const t=e.target.dataset.t;if(!t)return;if(t==='cmp'){const x=await bcmp(),p=$('tsc');p.hidden=false;p.textContent=x;p.style.cssText='flex-basis:100%;margin:0;font:inherit;font-weight:700;white-space:pre-wrap;max-height:200px;overflow:auto';draw();return}
+$('ts').onclick=async e=>{const t=e.target.dataset.t;if(!t)return;if(t==='cmp'){impt='';tscs(await bcmp());draw();return}
  if(t==='rot'){if(!online||!ys().now||!lnk())return;if(st.rot){await simback();return}await simrot();return}
  if(SIM&&t==='0'&&!tday&&st.rot&&online&&lnk()){await simback();return}
  if(SIM&&(t==='600'||t==='0')&&!tday){if(!live()||!ys().now||!lnk())return;const k=ys().k;tsim=+t||null;if(!tsim){delete CUTS[k];ldel('c:'+k);await fb.ref().update({[cutp(k)]:null,[`${ROOT}/keep`]:1}).catch(()=>{})}recut();tsb();return}
@@ -1019,7 +1026,7 @@ let dday=twn().toISOString().slice(0,10);setInterval(()=>{if(!ready)return;const
  SD=new Doc(`${ROOT}/set`,'set',(a,b)=>{if(!ready){go();return}if(J(flso(a))===J(flso(b))&&!rneed())return;rx=true;slv(b);if(!ys().past){lv(M.view());draw()}rx=false});LG=new Doc(`${ROOT}/setlog`,'slog',()=>{if($('dl').open&&tb===2)slog()});
  mload();conn();if(!await mcheck())await login();who();go();setTimeout(go,2600);setTimeout(go,6000);
  let w=innerWidth,h=innerHeight;addEventListener('resize',()=>{if(w!==innerWidth||h!==innerHeight){w=innerWidth;h=innerHeight;if(!(mob()&&/^s\d/.test(document.activeElement?.id||'')))draw()}});
- if('serviceWorker'in navigator&&!window.SCORE_EMU&&!LINK)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{
+ if('serviceWorker'in navigator&&!window.SCORE_EMU&&!SIM)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{
   // 把隊員姓名會用到的字型也存起來，斷網時字才會一樣
   await new Promise(r=>setTimeout(r,5000));await document.fonts.load('20px HUX,SHX',MB.map(m=>m[0]).join('')||'內');const U=new Set(performance.getEntriesByType('resource').map(e=>e.name).filter(u=>u.includes('/score/fonts/')));for(const u of U)await fetch(u).catch(()=>{})}).catch(()=>{})})();
 }</script></body></html>

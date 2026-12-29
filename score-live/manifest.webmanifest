@@ -1,0 +1,1 @@
+{"name":"內湖隊記分","short_name":"記分","start_url":"./","scope":"./","display":"fullscreen","display_override":["fullscreen","standalone"],"background_color":"#ffffff","theme_color":"#0c4a3e","lang":"zh-Hant","icons":[{"src":"../score/icon.png","sizes":"512x512","type":"image/png"}]}

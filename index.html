@@ -796,6 +796,8 @@
     <div id="holidayPauseNoticeBanner" style="display:none; background:#dc2626; color:#ffffff; font-weight:900; font-size:13.5px; padding:7px 12px; border-radius:20px; text-align:center; box-shadow:0 2px 4px rgba(220,38,38,0.25); margin:6px 0 4px 0; letter-spacing:0.5px;"></div>
     <!-- 🛠️ 系統維修模式：醒目紅框公告 (幹部於賽事設定開啟時顯示) -->
     <div id="maintenanceNoticeBanner" style="display:none; background:#fef2f2; color:#b91c1c; border:2.5px solid #dc2626; font-weight:900; font-size:13.5px; padding:7px 10px; border-radius:12px; text-align:center; box-shadow:0 2px 4px rgba(220,38,38,0.2); margin:6px 0 4px 0; letter-spacing:0.3px; line-height:1.4;"></div>
+    <!-- ⏸ 今天全部報到完成、等待輪道：暫停今天名單的公告 -->
+    <div id="todayHoldBanner" style="display:none; background:#eff6ff; color:#1d4ed8; border:2.5px solid #2563eb; font-weight:900; font-size:13.5px; padding:7px 10px; border-radius:12px; text-align:center; margin:6px 0 4px 0; line-height:1.5;"></div>
     <!-- ⚠️ 預排結束通知膠囊 (暖橙色) -->
     <div id="preLockNoticeBanner" style="display:none; background:#d97706; color:#ffffff; font-weight:900; font-size:13.5px; padding:6px 8px; border-radius:16px; text-align:center; box-shadow:0 2px 4px rgba(217,119,6,0.25); margin:6px 0 4px 0; letter-spacing:0.3px; line-height:1.35;"></div>
     <!-- 📝 頂部【預排結束後名單異動即時看板】 -->
@@ -1877,6 +1879,21 @@
           wlCheckAfterRemoteChange(); // ★ 2026-10-28 開放球道等設定有變動 ➔ 檢查補位
         }
       });
+
+      // 2-b. 監聽記分表的「今天全部報到完成」通知 (讀不到時照常可以報名)
+      rtdb.ref('scores/hold').on('value', snapshot => {
+        todayHold = snapshot.val();
+        scheduleTodayHoldEnd();
+        if (rawResponse) renderAll();
+      }, err => console.warn('Today hold read error:', err));
+
+      // 2-c. 監聽幹部試跑
+      rtdb.ref('scores/trial').on('value', snapshot => {
+        scoreTrial = snapshot.val();
+        clearTimeout(scoreTrialTimer);
+        if (scoreTrial && scoreTrial.until > Date.now()) scoreTrialTimer = setTimeout(renderAll, scoreTrial.until - Date.now() + 500);
+        if (rawResponse) renderAll();
+      }, err => console.warn('Trial read error:', err));
 
       // 3. 監聽隊員名單 (members)
       rtdb.ref('members').on('value', snapshot => {
@@ -3082,6 +3099,44 @@
       listEl.innerHTML = html;
     }
 
+    // ★ 比賽當天全部報到完成後，暫停今天名單的更動，直到 10:00 輪道；最晚 10:05 自動解除 (幹部不受限)
+    const TODAY_HOLD_NOTICE = '⏸ 今天已全部報到完成，10:00 起開放下週報名';
+    let todayHold = null;
+    let todayHoldTimer = null;
+    // ★ 幹部試跑：只在維修模式中、只對指定的一位隊友有作用，時間到自動結束
+    let scoreTrial = null;
+    let scoreTrialTimer = null;
+    function isTrialTester() {
+      return !!scoreTrial && !isAdmin && isMaintenanceMode() && scoreTrial.until > Date.now() && !!currentUserName && scoreTrial.who === currentUserName;
+    }
+    function isMaintenanceBlocked() {
+      return isMaintenanceMode() && !isTrialTester();
+    }
+    function isTodayHold(dayStr) {
+      if (isTrialTester()) return !!scoreTrial.hold && scoreTrial.day === (dayStr === '週一' ? 'mon' : 'thu');
+      if (!todayHold || !todayHold.d) return false;
+      const now = new Date();
+      if (now.getDay() !== (dayStr === '週一' ? 1 : 4) || now.getHours() * 60 + now.getMinutes() >= 605) return false;
+      return todayHold.d === `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+    function scheduleTodayHoldEnd() {
+      clearTimeout(todayHoldTimer);
+      if (!isTodayHold('週一') && !isTodayHold('週四')) return;
+      const end = new Date();
+      end.setHours(10, 5, 1, 0);
+      todayHoldTimer = setTimeout(renderAll, Math.max(1000, end - new Date()));
+    }
+    function renderTodayHoldUI() {
+      const banner = document.getElementById('todayHoldBanner');
+      if (!banner) return;
+      const on = isTodayHold(currentDay);
+      banner.style.display = on ? 'block' : 'none';
+      banner.innerText = on ? TODAY_HOLD_NOTICE : '';
+      // 暫停時，「目前仍可補位或請假取消」的預排公告先收起來
+      const preLockBanner = document.getElementById('preLockNoticeBanner');
+      if (on && preLockBanner) preLockBanner.style.display = 'none';
+    }
+
     // ★ 系統維修模式 (幹部於賽事設定切換，週一/週四同時生效；開啟時一般隊友暫停報名、請假與換位，幹部仍可操作)
     const MAINTENANCE_NOTICE = '🛠️ 系統升級中，暫停報名、請假與換位。\n造成不便，敬請見諒！';
     function isMaintenanceMode() {
@@ -3199,6 +3254,7 @@
         }
 
         renderMaintenanceUI();
+        renderTodayHoldUI();
 
         const adminBar = document.getElementById('adminToolbar');
         const adminBtn = document.getElementById('adminBtn');
@@ -3945,7 +4001,8 @@
     }
 
     function openWaitlistMain() {
-      if (!isAdmin && isMaintenanceMode()) return showToast(MAINTENANCE_NOTICE, 3500, false);
+      if (!isAdmin && isMaintenanceBlocked()) return showToast(MAINTENANCE_NOTICE, 3500, false);
+      if (!isAdmin && isTodayHold(currentDay)) return showToast(TODAY_HOLD_NOTICE, 4500, false);
       if (!currentUserName) return;
       if (isVerifyingIdentity) return showToast('⏳ 正在同步確認身分，請稍候片刻...', 2000, false);
       const dayKey = wlDayKey(currentDay);
@@ -4186,9 +4243,10 @@
     function openSlotAction(laneKey, slotIndex) {
       // ★ 2026-10-26 幹部移位／換位：選目標狀態時，點空位即為選目標
       if (isAdmin && adminPickSource) return handleAdminPickTarget(laneKey, slotIndex);
-      if (!isAdmin && isMaintenanceMode()) {
+      if (!isAdmin && isMaintenanceBlocked()) {
         return showToast(MAINTENANCE_NOTICE, 3500, false);
       }
+      if (!isAdmin && isTodayHold(currentDay)) return showToast(TODAY_HOLD_NOTICE, 4500, false);
       if (!isAdmin && isVerifyingIdentity) {
         showToast('⏳ 系統正在確認身分，請稍候片刻...', 2000, false);
         return;
@@ -5006,7 +5064,8 @@
     // ★ 0 秒極速樂觀 UI 更新 + 指定席位 (slotIndex: 1~7)
     async function submitJoin(lane, slotIndex, name, isGuest, gender, silentMode = false) {
       if (isActionInProgress) return;
-      if (!isAdmin && isMaintenanceMode()) return showToast(MAINTENANCE_NOTICE, 3500, false);
+      if (!isAdmin && isMaintenanceBlocked()) return showToast(MAINTENANCE_NOTICE, 3500, false);
+      if (!isAdmin && isTodayHold(currentDay)) return showToast(TODAY_HOLD_NOTICE, 4500, false);
       isActionInProgress = true;
 
       const previousRawResponse = JSON.parse(JSON.stringify(rawResponse || {}));
@@ -5257,9 +5316,10 @@
     function handlePlayerClick(playerName, laneKey, slotIndex) {
       // ★ 2026-10-26 幹部移位／換位：選目標狀態時，點姓名即為選目標
       if (isAdmin && adminPickSource) return handleAdminPickTarget(laneKey, slotIndex);
-      if (!isAdmin && isMaintenanceMode()) {
+      if (!isAdmin && isMaintenanceBlocked()) {
         return showToast(MAINTENANCE_NOTICE, 3500, false);
       }
+      if (!isAdmin && isTodayHold(currentDay)) return showToast(TODAY_HOLD_NOTICE, 4500, false);
       if (!isAdmin && isVerifyingIdentity) {
         showToast('⏳ 系統正在確認身分，請稍候片刻...', 2000, false);
         return;
@@ -5309,10 +5369,34 @@
       openPinConfirmModal(playerName, laneKey, slotIndex);
     }
 
+    // ★ 已報到的隊友不能自己請假：比賽當天 10:00 前，向記分表查詢是否已報到
+    //   記分表關閉連動或關閉此功能、讀不到資料、超過 3 秒沒回應時，一律照常可以請假
+    function checkinDateYmd(dayKey) {
+      const now = new Date();
+      if (now.getDay() !== (dayKey === 'mon' ? 1 : 4) || now.getHours() >= 10) return '';
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+    async function isCheckedInToday(dayKey, name) {
+      if (isTrialTester() && scoreTrial.day === dayKey && name === scoreTrial.who) return !!scoreTrial.ci;
+      try {
+        const ymd = await checkinDateYmd(dayKey);
+        if (!ymd || !name || !rtdb || !isFirebaseReady) return false;
+        const key = String(name).trim().replace(/[.#$\[\]\/]/g, '_');
+        const read = path => rtdb.ref(path).once('value').then(s => s.val());
+        const query = Promise.all([read('scores/set/lk'), read('scores/set/ng'), read(`scores/m/${ymd}/ci/${key}`), read('scores/set/ro')])
+          .then(([linked, guard, checkedIn, isNew]) => !!Number(linked) && !!Number(guard) && isNew !== null && !!checkedIn);
+        return await Promise.race([query, new Promise(resolve => setTimeout(() => resolve(false), 3000))]);
+      } catch (e) {
+        console.warn('Check-in query error:', e);
+        return false;
+      }
+    }
+
     // ★ 執行取消席位 API
     async function executeLeave(playerName, laneKey, slotIndex, pin, silentMode = false) {
       if (isActionInProgress) return;
-      if (!isAdmin && isMaintenanceMode()) return showToast(MAINTENANCE_NOTICE, 3500, false);
+      if (!isAdmin && isMaintenanceBlocked()) return showToast(MAINTENANCE_NOTICE, 3500, false);
+      if (!isAdmin && isTodayHold(currentDay)) return showToast(TODAY_HOLD_NOTICE, 4500, false);
       isActionInProgress = true;
 
       const previousRawResponse = JSON.parse(JSON.stringify(rawResponse || {}));
@@ -5320,6 +5404,12 @@
       const cfg = rawResponse ? rawResponse.config : {};
       const currentStaffLane = getStaffLaneForDay(currentDay, cfg);
       const targetDayKey = isMonDay ? 'mon' : 'thu';
+
+      // ★ 已報到的隊友不能自己請假 (幹部不受限)
+      if (!isAdmin && await isCheckedInToday(targetDayKey, playerName)) {
+        isActionInProgress = false;
+        return showToast(`${currentUserName === playerName ? '您' : `【${playerName}】`}今天已報到，要取消請找現場幹部。`, 5000, false);
+      }
 
       // 檢查 PIN 碼 (若非本人且非管理者，進行比對；若隊友未設 PIN 碼，輸入任何 PIN 碼皆無效)
       if (!isAdmin && currentUserName !== playerName && !isSameFamily(currentUserName, playerName)) {
@@ -5842,7 +5932,8 @@
       const c = memberSwapCtx;
       memberSwapCtx = null;
       if (!c || !c.plan) return;
-      if (isMaintenanceMode()) return showToast(MAINTENANCE_NOTICE, 3500, false);
+      if (isMaintenanceBlocked()) return showToast(MAINTENANCE_NOTICE, 3500, false);
+      if (!isAdmin && isTodayHold(currentDay)) return showToast(TODAY_HOLD_NOTICE, 4500, false);
       if (c.src.day !== currentDay) return showToast('已切換日期，對調已取消', 2500, false);
       if (isPreLockActive(currentDay)) return showToast('🚫 預排已結束，無法自行對調位置！若需調整請洽幹部。', 3500, false);
       executeAdminSeatPlan(c.src, c.tgt, 'swap', c.plan, true);

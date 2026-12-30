@@ -1132,8 +1132,8 @@ setLN();st.pt=PT0();norm();use();ready=true;
 window.VIEW={data:vdata,me:n=>VW.me=n,sig:x=>{VW.sig=x;vshow()},hub:h=>$('v_hub').innerHTML=h,ev:n=>EV0.find(e=>e.n===n),T:()=>T().h,it:()=>st.items,show:vshow,st:()=>({...VW,v:0,sg})};
 // ===== 正式：接雲端，只讀這一場（唯一寫入的是「有幾個人在看」的計數） =====
 const VP=new URLSearchParams(location.search).has('prac'),VB=VP?'scores/prac':'scores',VI=Date.now().toString(36)+Math.random().toString(36).slice(2,8),VMAX=60;
-// 開放給隊友看：HJ 確認後才改成 true；隊友另外要「球隊專區已開放」而且綁定過姓名
-const VOPEN=false,vcan=()=>vof()?1:!VOPEN?'比賽成績準備中，尚未開放。':!vls('bowling_player_name')?'請先回報名頁綁定姓名，再開啟比賽成績。':N0.show===null?'資料讀取中…':N0.show?1:'球隊專區準備中，尚未開放。';
+// 開放給隊友看（HJ 12/30 23:23 選擇開放）；隊友另外要「球隊專區已開放」而且綁定過姓名
+const VOPEN=true,vcan=()=>vof()?1:!VOPEN?'比賽成績準備中，尚未開放。':!vls('bowling_player_name')?'請先回報名頁綁定姓名，再開啟比賽成績。':N0.show===null?'資料讀取中…':N0.show?1:'球隊專區準備中，尚未開放。';
 const vls=k=>{try{return localStorage.getItem(k)||''}catch{return''}},vof=()=>vls('bowling_admin')==='true'&&!!vls('bowling_admin_key')||!!JP(vls('score_who'))?.key;
 const N0={db:null,on:false,au:false,cn:false,poll:0,n:0,d:'',idx:null,see:null,show:null,m:null,mr:null,mc:null,t:0,off:[]};
 const vsay=t=>{VW.v=null;vshow();$('v_g').hidden=false;$('pg').hidden=$('bidsec').hidden=true;$('v_s').textContent='';$('v_d').textContent='';$('v_g').innerHTML=`<p>${t}</p>`};

@@ -1,6 +1,6 @@
 // 正式版：只管 /score-live/（字型等共用檔案在 /score/），不影響報名系統和測試版。開過一次後，沒有網路也能打開。
 // 每次打開都先向網站拿最新的頁面，3 秒拿不到就用存好的；已經開著的頁面不會突然變動。
-const V='slive-8',FILES=['./','manifest.webmanifest','../score/icon.png','../score/fonts.css','../score/fonts/hun.woff2','../score/firebase-app-compat.js','../score/firebase-auth-compat.js','../score/firebase-database-compat.js'];
+const V='slive-9',FILES=['./','manifest.webmanifest','../score/icon.png','../score/fonts.css','../score/fonts/hun.woff2','../score/firebase-app-compat.js','../score/firebase-auth-compat.js','../score/firebase-database-compat.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('slive-')&&k!==V)await caches.delete(k);await self.clients.claim()})()));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||!['./','../score/'].some(p=>u.pathname.startsWith(new URL(p,location).pathname)))return;

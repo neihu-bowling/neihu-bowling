@@ -198,7 +198,7 @@ let ready=false,LN=[];
 // ===== 正式版資料：雲端（Firebase）＋這台電腦各存一份 =====
 // MODE：test＝只讀報名名單，修改都存在 scores/test；sim＝和「報名 APP 測試版」連動，用複製的名單；live＝正式
 // BASE：報名系統資料的位置（sim 用複製的那一份，不會動到真正的名單）
-const VER='12/30-1',MODE='live',TEST=MODE!=='live',SIM=MODE==='sim',LINK=MODE!=='test',ROOT={test:'scores/test',sim:'scores/sim/s',live:'scores'}[MODE],BASE=SIM?'scores/sim/app/':'',LS={test:'score_t_',sim:'score_s_',live:'score_'}[MODE],J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
+const VER='12/30-2',MODE='live',TEST=MODE!=='live',SIM=MODE==='sim',LINK=MODE!=='test',ROOT={test:'scores/test',sim:'scores/sim/s',live:'scores'}[MODE],BASE=SIM?'scores/sim/app/':'',LS={test:'score_t_',sim:'score_s_',live:'score_'}[MODE],J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
 const API='https://script.google.com/macros/s/AKfycbxsgDcINyj9LfuAEipn8J1YKPrTtBr0Bm1MPj29RRCeKuRb60ITretQ0PK2o4CL4XJV/exec';
 const FBC={apiKey:'AIzaSyAlUyBTmBcDBlYve5mlffHbfddtkvmseHA',authDomain:'neihu-bowling.firebaseapp.com',databaseURL:'https://neihu-bowling-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'neihu-bowling',appId:'1:174027473106:web:7ae77ce3063a20eb79ed0b'};
 const lget=k=>{try{return JP(localStorage.getItem(LS+k))}catch{return null}};
@@ -1141,7 +1141,7 @@ const myhtml=pr=>{const d=mydat(),t=lnttl(),f=fmt,C='ABC',N=Math.max(1,...Object
  const no=td('','no').repeat(3),dt=pr?t[1]:`<button class="myd" aria-label="換日期，現在是${t[1]}">${t[1]}</button>`;
  return`<div class="mys" style="--h:${(H*.21).toFixed(3)}mm"><h1>${esc(t[0])}　收支表</h1><div class="d">${dt}　參賽 ${d.n} 人　標會 ${d.m} 人</div>
 <h2>一、收錢核對</h2><table><tr class="in">${['項目','人數','每人','應收','應收合計'].map(x=>th(x)).join('')}</tr><tr>${th('報名費','k')}${td(d.n)}${td(f(d.e.fee))}${td(f(d.fe),'mo')}${td(f(d.inc),'big','rowspan="2"')}</tr><tr>${th('標會','k')}${td(d.m)}${td(f(st.fee))}${td(f(d.bi),'mo')}</tr></table>
-<h2>二、每局標會獎金<i>各局合計要等於標會收入 ${f(d.bi)}</i></h2><table><tr class="hd">${['局數','甲標','乙標','丙標','小計','應剩'].map(x=>th(x)).join('')}</tr>${b}<tr class="ft">${th('合計')}${[0,1,2].map(i=>i<d.V.length?td(f(d.V[i]*st.G),'mo'):td('')).join('')}${td(f(d.bo)+(df?`　${df>0?'多':'少'} ${f(Math.abs(df))}`:' 相符'),df?'ng':'ok','colspan="2"')}</tr></table>
+<h2>二、每局標會獎金<i>各局合計要等於標會收入 ${f(d.bi)}</i></h2><table><tr class="hd">${['局數','甲標','乙標','丙標','小計','應剩'].map(x=>th(x)).join('')}</tr>${b}<tr class="ft">${th('合計')}${[0,1,2].map(i=>i<d.V.length?td(f(d.V[i]*st.G),'mo'):td('')).join('')}${td(f(d.bo),'mo big')}${td(df?`${df>0?'多':'少'} ${f(Math.abs(df))}`:'','ng')}</tr></table>
 <h2>三、組別獎金</h2><table><colgroup>${'<col style="width:8%"><col style="width:12%">'.repeat(5)}</colgroup><tr class="hd">${gs.map(x=>th(x[1],'','colspan="2"')).join('')}</tr>${gr}<tr class="ft">${gs.map(([k])=>td(f(d.g[k].reduce((a,z)=>a+z[1],0)),'mo','colspan="2"')).join('')}</tr><tr class="ft">${td(`組別獎金合計　<b class="big">${f(d.pr)}</b>`,'mo','colspan="6"')}${td(`發完應剩　<b class="big rest">${f(left-d.pr)}</b>`,'mo','colspan="4"')}</tr></table>
 <h2>四、結算</h2><table><tr>${['收入','算法','金額'].map(x=>th(x,'i1')).join('')}${['支出','算法','金額'].map(x=>th(x,'o1')).join('')}</tr>
 <tr>${th('報名費','k')}${td(`${d.n} 人 × ${f(d.e.fee)}`)}${td(f(d.fe),'mo')}${th('球資（付球館）','k')}${td(`${d.n} 人 × ${f(d.e.al??225)}`)}${td(f(d.al),'mo')}</tr>

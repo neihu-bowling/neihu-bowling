@@ -1102,6 +1102,8 @@ const vany=k=>RS().some(p=>p.g[k]!=='');
 function vgoal(){const K=Gs(),l=K.filter(vany).at(-1);if(l===undefined)return['s',0];
  const all=K.every(vfull);if(!all||st.draw[l]===undefined)VW.end=0;else if(!VW.end){VW.end=Date.now();clearTimeout(VW.tm);VW.tm=setTimeout(vshow,181e3)}
  if(all&&(st.lot?.b||VW.sig==='r'||VW.old||VW.end&&Date.now()-VW.end>=18e4))return['r',l];if(st.draw[l]!==undefined)return['b',l];return['s',l]}
+// 比賽都結束：以前的場次，或五局打完而且乙組、丙組都抽完（沒有分組的賽事，看到排名就算）
+const vend=()=>{if(vgoal()[0]!=='r')return false;const D=prizes(RS(),today(),st.lot,st.G);return!!VW.old||!D.a||!!(st.lot?.b&&st.lot?.c)};
 const vme=()=>{document.querySelectorAll('.me').forEach(e=>e.classList.remove('me'));document.querySelectorAll('.mr').forEach(e=>e.classList.remove('mr'));if(!VW.me)return;document.querySelectorAll('#v_g td.nm,#bt .nmz,#ck td span:first-child,#rkt td:nth-child(2)').forEach(e=>{if(e.textContent.trim()!==VW.me)return;const c=e.matches('.nmz')?e.closest('td'):e;let x=e.matches('.nmz')?e:e.querySelector(':scope>span');if(!x){x=document.createElement('span');x.textContent=e.textContent;e.replaceChildren(x)}c.classList.add('me');x.classList.add('sp');if(!e.matches('.nmz,#ck span'))e.parentNode.classList.add('mr');
  // 格子有空間才慢慢放大縮小，太窄就不動，字才清楚
  const w=x.offsetWidth,m=w?Math.min(1.2,(c.clientWidth-(c.matches('td')?2:4))/w):1;const t=c.matches('td')?m:1,g=t>=1.1;x.classList.add('go');x.style.setProperty('--self-min',(g?1:t/1.18).toFixed(3));x.style.setProperty('--self-max',t.toFixed(3))})};
@@ -1113,6 +1115,7 @@ function vshow(){const t=VW.t;$('v_hub').hidden=VW.on;$('v_top').hidden=!VW.on;$
  document.querySelectorAll('.v_tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===t));$('v_f').hidden=!VW.on||VW.fo;if(!VW.on||!VW.v)return;
  rx=true;lv(VW.v);const S=[...RS()].sort(cmp),rk=new Map(S.map(p=>[p.id,S.findIndex(q=>cmp(q,p)===0)+1])),raw=new Map(RS().map(p=>[p.id,[...p.g]])),part=Gs().find(k=>vany(k)&&!vfull(k));
  if(VW.fo){const[a,g]=vgoal();sg=g;if(a!==t){VW.t=a;rx=false;vshow();scrollTo(0,0);return}}
+ if(!VW.fo&&vend())$('v_f').hidden=true;
  // 還沒到齊的那一局：標會和排名先不算
  if(part!==undefined)RS().forEach(p=>p.g[part]='');
  $('v_d').textContent=`${ys().d}　${today().n}`;const l=Gs().filter(vany).at(-1);$('v_s').textContent=part!==undefined?`第 ${part+1} 局輸入中 ${[...raw.values()].filter(g=>g[part]!=='').length} / ${raw.size}`:l===undefined?'等待開始':Gs().every(vfull)?'五局打完':`第 ${l+1} 局完成`;

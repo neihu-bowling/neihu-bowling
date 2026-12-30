@@ -96,7 +96,7 @@
     const LANES_R = ["13/14", "15/16", "17/18", "19/20", "21/22", "23/24"];
     // 球隊專區項目：做好一項才把 ready 改成 true；隊友只看得到已開放的，幹部看得到全部
     const HUB = [
-      ['我的球隊', '#0f766e', [['att', '📊', '出席統計', '出席率、全勤名單、當天名單', true], ['score', '🎳', '成績排行', '平均、最高局、月賽名次', false]]],
+      ['我的球隊', '#0f766e', [['live', '🎳', '比賽成績(即時)', '記分、標會、排名，跟著現場更新', true], ['att', '📊', '出席統計', '出席率、全勤名單、當天名單', true], ['score', '🏅', '成績排行', '平均、最高局、月賽名次', false]]],
       ['球隊財務', '#b45309', [['fin', '💰', '財務報表', '每月收入、支出、結餘', false], ['fee', '🧾', '隊費繳納', '自己的繳費狀態', false]]],
       ['球隊資訊', '#be185d', [['news', '📢', '公告欄', '停練、比賽、聚餐通知', false], ['cal', '📅', '年度行事曆', '練球、停練、月賽', false], ['hall', '🏆', '榮譽榜', '歷屆冠軍、年度全勤', false], ['rule', '📖', '隊規說明', '隊費、請假、獎金辦法', false]]]
     ];
@@ -203,7 +203,7 @@
       let h = head('🏠 球隊專區') + testNote();
       if (me()) h += `<div class="box mine"><span>👤 ${esc(me())}</span><span>${mName(month)}出席 ${list.length ? countOf(me(), list) + ' / ' + list.length + '（' + pct(countOf(me(), list), list.length) + '）' : '尚無紀錄'}</span></div>`;
       HUB.forEach(([title, color, items]) => {
-        h += `<div class="gh">${title}</div>` + items.map(([id, ic, t, d, ready]) => `<button class="tile ${ready ? '' : 'off'}" style="border-left-color:${color}" ${ready ? `onclick="go('att')"` : `onclick="toast('這個項目還沒開放')"`}><span class="ic">${ic}</span><span class="tx"><b>${t}</b><i>${d}</i></span><span class="ar">${ready ? '›' : '未開放'}</span></button>`).join('');
+        h += `<div class="gh">${title}</div>` + items.map(([id, ic, t, d, ready]) => `<button class="tile ${ready ? '' : 'off'}" style="border-left-color:${color}" ${ready ? (id === 'live' ? `onclick="location.href='score-view/index.html'"` : `onclick="go('att')"`) : `onclick="toast('這個項目還沒開放')"`}><span class="ic">${ic}</span><span class="tx"><b>${t}</b><i>${d}</i></span><span class="ar">${ready ? '›' : '未開放'}</span></button>`).join('');
       });
       if (isAdmin) {
         const on = !!(D.settings && D.settings.show);

@@ -204,7 +204,7 @@ let ready=false,LN=[];
 // ===== 正式版資料：雲端（Firebase）＋這台電腦各存一份 =====
 // MODE：test＝只讀報名名單，修改都存在 scores/test；sim＝和「報名 APP 測試版」連動，用複製的名單；live＝正式
 // BASE：報名系統資料的位置（sim 用複製的那一份，不會動到真正的名單）
-const VER='1/1-1',PRK='score_prac',PR=(()=>{try{const v=JSON.parse(sessionStorage.getItem(PRK));if(!v)return null;if(v.d!==new Date(Date.now()+288e5).toISOString().slice(0,10)){sessionStorage.removeItem(PRK);return null}if(v.z){Object.keys(localStorage).filter(k=>k.startsWith('score_p_')).forEach(k=>localStorage.removeItem(k));sessionStorage.setItem(PRK,JSON.stringify({d:v.d}))}return v}catch{return null}})(),MODE=PR?'test':'live',TEST=MODE!=='live',SIM=MODE==='sim',LINK=MODE!=='test',ROOT={test:'scores/prac',sim:'scores/sim/s',live:'scores'}[MODE],BASE=SIM?'scores/sim/app/':'',LS={test:'score_p_',sim:'score_s_',live:'score_'}[MODE],J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
+const VER='1/1-2',PRK='score_prac',PR=(()=>{try{const v=JSON.parse(sessionStorage.getItem(PRK));if(!v)return null;if(v.d!==new Date(Date.now()+288e5).toISOString().slice(0,10)){sessionStorage.removeItem(PRK);return null}if(v.z){Object.keys(localStorage).filter(k=>k.startsWith('score_p_')).forEach(k=>localStorage.removeItem(k));sessionStorage.setItem(PRK,JSON.stringify({d:v.d}))}return v}catch{return null}})(),MODE=PR?'test':'live',TEST=MODE!=='live',SIM=MODE==='sim',LINK=MODE!=='test',ROOT={test:'scores/prac',sim:'scores/sim/s',live:'scores'}[MODE],BASE=SIM?'scores/sim/app/':'',LS={test:'score_p_',sim:'score_s_',live:'score_'}[MODE],J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
 const API='https://script.google.com/macros/s/AKfycbxsgDcINyj9LfuAEipn8J1YKPrTtBr0Bm1MPj29RRCeKuRb60ITretQ0PK2o4CL4XJV/exec';
 const FBC={apiKey:'AIzaSyAlUyBTmBcDBlYve5mlffHbfddtkvmseHA',authDomain:'neihu-bowling.firebaseapp.com',databaseURL:'https://neihu-bowling-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'neihu-bowling',appId:'1:174027473106:web:7ae77ce3063a20eb79ed0b'};
 const lget=k=>{try{return JP(localStorage.getItem(LS+k))}catch{return null}};
@@ -722,7 +722,7 @@ const ssave=el=>{const[a,k]=el.id.slice(1).split('-').map(Number);P[a-1].g[k]=el
 $('b').addEventListener('focusout',e=>{const el=e.target;if(!pnd||pnd.id!==el.id||document.activeElement===el)return;const v=pnd.v;pnd=null;const[p,k,o]=pval(el);el.value=o;if(v!==o)warnMsg(`${p.nm} 第 ${k+1} 局的「${v||'空白'}」沒有按 Enter，沒有存。`)});
 $('b').addEventListener('keydown',e=>{if(e.target.dataset.b){if(e.key==='Enter')e.target.blur();if(lotted()&&/^\d$|Backspace|Delete/.test(e.key)){e.preventDefault();const i=e.target.id;rask('改了加分',()=>{calc();$(i)?.focus()})}return}const d={Enter:[1,0],ArrowDown:[1,0],ArrowUp:[-1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[e.key];if(d&&e.target.id[0]==='s'){e.preventDefault();const el=e.target;if(e.key==='Enter'&&pnd?.id===el.id){const b=pnd.bad;pnd=null;if(b){el.value=pval(el)[2];el.select();return}ssave(el);if(!el.isConnected)return}move(el,...d)}});
 $('b').addEventListener('focusin',e=>e.target.select?.());$('b').addEventListener('keydown',e=>{if(!yro()&&!xon()&&lotted()&&e.target.id[0]==='s'&&(/^\d$/.test(e.key)&&!e.ctrlKey||['Backspace','Delete'].includes(e.key))){e.preventDefault();const i=e.target.id;rask('改了分數',()=>{calc();$(i).focus();$(i).select()},()=>$(i).focus())}});
-$('b').addEventListener('click',e=>{if(e.target.id[0]==='s'&&xon()&&!yro())warnMsg('Excel 輸入中，分數請在 Excel 修改。要在網頁輸入，請到日期清單關掉「Excel 輸入」。');else if(e.target.id[0]==='s'&&lotted()&&!yro())warnMsg('已經抽籤，不能改分數。改了分數就必須重抽。')});
+$('b').addEventListener('click',e=>{if(e.target.id[0]==='s'&&xon()&&!yro())warnMsg('Excel 同步中，分數請在 Excel 修改。要在網頁輸入，請到日期清單關掉「Excel 同步」。');else if(e.target.id[0]==='s'&&lotted()&&!yro())warnMsg('已經抽籤，不能改分數。改了分數就必須重抽。')});
 const warn=()=>`目前開放 ${opened().length} 組球道，最多坐 ${opened().length*8} 人，請先到「球道設定」多開球道。`;
 // 顯示空位：每道展開成 8 列，點空位加人；平常隱藏
 let zsp=false;
@@ -1191,11 +1191,11 @@ let prc=0;const prclr=async b=>{if(!online){warnMsg('要有網路才能清除。
 const XL={on:null,ld:null,in:null,ack:null,lt:0,rt:0,ex:new Map(),tr:0,busy:false},XK=new Set(),XI=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const xlv=()=>{const o=XL.on;return o?.d&&o.u>=today8()?o:null},xon=()=>!!M&&xlv()?.d===ys().k;
 const xlr=k=>fb.ref(`${ROOT}/xl/${k}`);
-const xlb=x=>{if(x.off||x.past&&(x.id!==st.sc||!yun))return'';const o=xlv()?.d===x.k;return`<button class="xlb${o?' on':''}" data-xl="${x.k}" aria-pressed="${o}">Excel 輸入<b>${o?'✅ 開':'⬜ 關'}</b></button>`};
-const xlset=async k=>{if(!online){prmsg('要有網路才能開關 Excel 輸入。');return}const x=YS.find(y=>y.k===k),o=xlv()?.d===k;if(!x)return;prmsg('');
- try{if(!o&&TEST){const r=(await fb.ref('scores/xl/c/on').get()).val();if(r?.d&&r.u>=today8()){prmsg('正式比賽的「Excel 輸入」正開著，Excel 只會傳到正式比賽。要練習請先到正式比賽關掉。');return}}
+const xlb=x=>{if(x.off||x.past&&(x.id!==st.sc||!yun))return'';const o=xlv()?.d===x.k;return`<button class="xlb${o?' on':''}" data-xl="${x.k}" aria-pressed="${o}">Excel 同步<b>${o?'✅ 開':'⬜ 關'}</b></button>`};
+const xlset=async k=>{if(!online){prmsg('要有網路才能開關 Excel 同步。');return}const x=YS.find(y=>y.k===k),o=xlv()?.d===k;if(!x)return;prmsg('');
+ try{if(!o&&TEST){const r=(await fb.ref('scores/xl/c/on').get()).val();if(r?.d&&r.u>=today8()){prmsg('正式比賽的「Excel 同步」正開著，Excel 只會傳到正式比賽。要練習請先到正式比賽關掉。');return}}
   await fb.ref().update({[`${ROOT}/xl/c/on`]:o?null:{d:k,u:x.past?today8():k,t:Date.now(),by:mynm()},[`${ROOT}/xl/c/ack`]:null,[`${ROOT}/keep`]:1})}catch(e){console.warn(e);prmsg('⚠️ 沒有成功，請再按一次。')}};
-const xlui=()=>{const e=$('xl_n'),o=xon(),m=o&&XL.ack?.m||'';e.hidden=!o;if(o){const t='Excel 輸入中'+(m?`　⚠️ ${m}`:'');if(e.textContent!==t)e.textContent=e.title=t}e.classList.toggle('w',!!m)};
+const xlui=()=>{const e=$('xl_n'),o=xon(),m=o&&XL.ack?.m||'';e.hidden=!o;if(o){const t='Excel 同步中'+(m?`　⚠️ ${m}`:'');if(e.textContent!==t)e.textContent=e.title=t}e.classList.toggle('w',!!m)};
 // 可以套用：這一台開著這一場、雲端內容都到了、沒有正在送的名單
 const xlq=()=>ready&&online&&!!ME&&xon()&&!yro()&&!!M?.got&&!!M.shown&&(!live()||!!NL?.got&&!NL.deny&&!NL.busy&&!NL.q.length&&!NL.snap);
 const xlld=()=>{if(!xlq()||XL.busy)return;const n=Date.now(),v={i:XI,n};if(XL.ld?.i===XI){if(n-XL.rt>8e3){XL.rt=n;xlr('c/ld').set(v).catch(()=>{})}return}

@@ -204,7 +204,7 @@ let ready=false,LN=[];
 // ===== 正式版資料：雲端（Firebase）＋這台電腦各存一份 =====
 // MODE：test＝只讀報名名單，修改都存在 scores/test；sim＝和「報名 APP 測試版」連動，用複製的名單；live＝正式
 // BASE：報名系統資料的位置（sim 用複製的那一份，不會動到真正的名單）
-const VER='1/1-2',PRK='score_prac',PR=(()=>{try{const v=JSON.parse(sessionStorage.getItem(PRK));if(!v)return null;if(v.d!==new Date(Date.now()+288e5).toISOString().slice(0,10)){sessionStorage.removeItem(PRK);return null}if(v.z){Object.keys(localStorage).filter(k=>k.startsWith('score_p_')).forEach(k=>localStorage.removeItem(k));sessionStorage.setItem(PRK,JSON.stringify({d:v.d}))}return v}catch{return null}})(),MODE=PR?'test':'live',TEST=MODE!=='live',SIM=MODE==='sim',LINK=MODE!=='test',ROOT={test:'scores/prac',sim:'scores/sim/s',live:'scores'}[MODE],BASE=SIM?'scores/sim/app/':'',LS={test:'score_p_',sim:'score_s_',live:'score_'}[MODE],J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
+const VER='1/1-3',PRK='score_prac',PR=(()=>{try{const v=JSON.parse(sessionStorage.getItem(PRK));if(!v)return null;if(v.d!==new Date(Date.now()+288e5).toISOString().slice(0,10)){sessionStorage.removeItem(PRK);return null}if(v.z){Object.keys(localStorage).filter(k=>k.startsWith('score_p_')).forEach(k=>localStorage.removeItem(k));sessionStorage.setItem(PRK,JSON.stringify({d:v.d}))}return v}catch{return null}})(),MODE=PR?'test':'live',TEST=MODE!=='live',SIM=MODE==='sim',LINK=MODE!=='test',ROOT={test:'scores/prac',sim:'scores/sim/s',live:'scores'}[MODE],BASE=SIM?'scores/sim/app/':'',LS={test:'score_p_',sim:'score_s_',live:'score_'}[MODE],J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
 const API='https://script.google.com/macros/s/AKfycbxsgDcINyj9LfuAEipn8J1YKPrTtBr0Bm1MPj29RRCeKuRb60ITretQ0PK2o4CL4XJV/exec';
 const FBC={apiKey:'AIzaSyAlUyBTmBcDBlYve5mlffHbfddtkvmseHA',authDomain:'neihu-bowling.firebaseapp.com',databaseURL:'https://neihu-bowling-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'neihu-bowling',appId:'1:174027473106:web:7ae77ce3063a20eb79ed0b'};
 const lget=k=>{try{return JP(localStorage.getItem(LS+k))}catch{return null}};
@@ -583,7 +583,7 @@ const lset=(b,c)=>{st.lot=b?{b,c,s:lsig()}:null;st.lr=false},lclr=()=>{st.lot=nu
 // 抽籤後要改分數、名單或賽事：先問，確定才清除抽籤
 let rfn=null,rno=null;const rask=(t,yes,no)=>{if(!lotted()){yes();return}rfn=()=>{lclr();yes()};rno=no;$('r_h').textContent='已經抽籤，不能修改';$('r_p').textContent=`${t}，名次可能會變動，所以會清除乙組和丙組的抽籤結果，必須重抽。`;$('r_y').textContent='清除抽籤，繼續修改';$('r_n').textContent='不修改';$('r_d').showModal();$('r_n').focus()};
 $('r_y').onclick=()=>{const f=rfn;rfn=rno=null;$('r_d').close();f?.()};$('r_n').onclick=()=>$('r_d').close();$('r_d').onclose=()=>{const f=rno;rfn=rno=null;f?.()};
-function rkbar(D){const N=left(),o=yro(),e=today(),f=e.fee*D.n,al=(e.al??225)*D.n,wk=e.wk??400,ot=e.x.filter(x=>!HI.includes(x.n)&&x.v*x.c).map(x=>x.n),I=(k,x,d)=>mob()?`<b>${x?`第 ${x} 名`:'還沒抽'}</b>`:`第 <input type="text" id="lo${k}" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="${k==='b'?'乙':'丙'}組抽中的名次" value="${x||''}" ${d?'disabled':''}> 名`;
+function rkbar(D){const N=left(),o=yro(),e=today(),f=e.fee*D.n,al=(e.al??225)*D.n,wk=e.wk??400,ot=e.x.filter(x=>!HI.includes(x.n)&&x.v*x.c).map(x=>x.n),I=(k,x,d)=>mob()&&document.body.classList.contains('vw')?`<b>${x?`第 ${x} 名`:'還沒抽'}</b>`:`第 <input type="text" id="lo${k}" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="${k==='b'?'乙':'丙'}組抽中的名次" value="${x||''}" ${d?'disabled':''}> 名`;
  $('rkb').innerHTML=(D.a?`<div class="qB"><b>乙組</b>${D.a+1}～${D.h}　抽籤 ${I('b',st.lot?.b,o)}</div><div class="qC"><b>丙組</b>${D.h+1}～${D.n}　抽籤 ${I('c',st.lot?.c,o||!st.lot?.b)}</div><button id="lb_o"${o?' disabled':''}>抽籤</button>`:`<b class="bad">${D.n} 人沒有設定名次獎金，請到「設定」的賽事設定填寫</b>`)
  +`<b id="rkm" class="bad" role="status">${st.lr?'名次有變動，請重抽':N?`${N} 人沒打完`:''}</b>`;
  $('rkf').innerHTML=`<span>總分相同時，依序比加分、第 ${st.G} 局往前比到第 1 局。</span>`+(ot.length?`<b>${esc(ot.join('、'))} 不會自動排，也沒算進獎金</b>`:'')+mynote().map(x=>`<b class="bad">⚠️ ${x}</b>`).join('')
@@ -591,7 +591,7 @@ function rkbar(D){const N=left(),o=yro(),e=today(),f=e.fee*D.n,al=(e.al??225)*D.
 // 列底色代號：甲乙丙女照組別，三高 T、單高 S、後二高 F
 const zc=z=>z[2]==='H'?{'三高':'T','單高':'S','後二高':'F'}[z[0]]:z[2];
 const rkc=()=>[['代號',2.05],['姓名',3.45],...cols().slice(3),['獎項',today().x.some(x=>x.n==='後二高'&&x.v)?3.3:2.3],['獎金',2.4]];
-function rkdraw(){if(!rkon)return;const A=RS(),D=prizes(A,today(),st.lot,st.G),B=bids(A,st.draw,st.G,st.dc,sv()),three=amount().three;const fe=document.activeElement,fi=$('rkb').contains(fe)?fe:null;if(!fi||fi.value===fi.defaultValue){rkbar(D);if(fi)$(fi.id)?.focus()}
+function rkdraw(){if(!rkon)return;const A=RS(),D=prizes(A,today(),st.lot,st.G),B=bids(A,st.draw,st.G,st.dc,sv()),three=amount().three;const fe=document.activeElement,fi=$('rkb').contains(fe)?fe:null;if(!fi||!mob()&&fi.value===fi.defaultValue){rkbar(D);if(fi)$(fi.id)?.focus()}
  const C=rkc(),T=C.reduce((a,c)=>a+c[1],0),W=$('rkt').clientWidth-12,H=$('rkt').clientHeight-12;let b;
  const lay=c=>{const q=Math.ceil(D.n/c),h=(H-4)/(q+1),f=Math.min((W-26*(c-1))/c/T,h/1.3,40);return{c,q,f,r:Math.min(h,f*2)}};
  if(innerWidth>innerHeight&&D.n<=96)b=lay(2);else b=[1,2,3].map(lay).sort((x,y)=>y.f-x.f)[0];if(b.f<9)b={c:1,q:D.n,f:15,r:26};

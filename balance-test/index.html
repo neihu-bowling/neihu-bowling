@@ -8019,7 +8019,7 @@
     // 17:00 後按請假時，確認視窗多一句提醒
     function lbLeaveWarning() {
       if (isAdmin || isDayHolidayPaused(currentDay) || !isPreLockActive(currentDay)) return '';
-      return '\n\n⚠️ 預排已結束，這次算晚請假，下次報名時會優先移位。';
+      return '\n\n⚠️ 預排已結束，目前算晚請假，下次報名時越晚請假者會優先補位。';
     }
     function lbPinWarning() {
       const el = document.getElementById('pinConfirmSub'), w = lbLeaveWarning();

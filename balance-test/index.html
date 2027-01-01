@@ -7915,80 +7915,91 @@
     function lbSafeKey(name) { return String(name).trim().replace(/[.#$\[\]\/]/g, '_'); }
 
     // 核心計算 (不改原資料)。picks：幹部對「分不出先後」的選擇
+    //   作法：先假設這一場移過的人都回到原本的道，再重新平均，所以不管平均幾次，離開原道的人都是最少的；
+    //         要再移的時候，移過的人優先，而且盡量留在他現在的道。最後只列出和現在不同的人。
     //   回傳 { before, after, moves, players, stop }；stop = null 完成 | { type: 'mover' | 'target', key, options } 要幹部選 | { type: 'locked' } 沒有人可以移
-    //   ctx：{ late: { 姓名: { o, t } } 上次晚請假, fam: 姓名→家庭群組, moved: { 姓名: 原本的道 } 這一場移過、還沒報到的人 }
+    //   ctx：{ late: { 姓名: { o, t } } 上次晚請假, fam: 姓名→家庭群組, moved: { 姓名: 原本的道 } 這一場移過、還沒報到的人, seat: { 姓名: 原本第幾位 } }
     function lbPlan(list, openStr, staffStr, times, picks, ctx) {
       const byLane = {};
       (list || []).forEach(l => { if (l && l.lane) byLane[normalizeLane(l.lane)] = normalize8Players(l.players).slice(); });
       const lanes = ALL_LANES.filter(lk => isLaneOpen(lk, openStr) && !isLaneStaff(lk, staffStr));
       lanes.forEach(lk => { if (!byLane[lk]) byLane[lk] = Array(8).fill(null); });
-      const cnt = lk => byLane[lk].filter(lbIsTaken).length;
+      const late = (ctx && ctx.late) || {}, fam = (ctx && ctx.fam) || (() => ''), origin = (ctx && ctx.moved) || {}, seatOf = (ctx && ctx.seat) || {};
       const timeOf = name => Number(times[name]) || 0; // 0 = 沒有紀錄，算較早報名
-      const latest = lk => Math.max(-1, ...byLane[lk].filter(lbIsPerson).map(p => timeOf(lbName(p))));
-      const snap = () => lanes.map(lk => ({ lane: lk, count: cnt(lk) }));
-      const out = { before: snap(), after: null, moves: [], players: byLane, stop: null };
       picks = picks || {};
-      const late = (ctx && ctx.late) || {}, fam = (ctx && ctx.fam) || (() => ''), moved = Object.assign({}, (ctx && ctx.moved) || {});
-      for (let guard = 0; guard < 200 && lanes.length > 1; guard++) {
-        const min = Math.min(...lanes.map(cnt)), max = Math.max(...lanes.map(cnt));
-        if (max - min <= 1) break;
-        // 1. 人最多的道 → 最晚報名的人 (整道都是 🔒 時，看下一個人多的道)
-        let cand = [];
-        for (let n = max; n >= min + 2 && !cand.length; n--) {
-          lanes.filter(lk => cnt(lk) === n).forEach(lk => byLane[lk].forEach((p, i) => {
-            if (lbIsPerson(p) && !lbIsLocked(p)) cand.push({ name: lbName(p), lane: lk, slot: i + 1, time: timeOf(lbName(p)), late: late[lbName(p)] || null });
-          }));
+      const solve = useOrigin => {
+        const ppl = [], hold = {};
+        lanes.forEach(lk => {
+          hold[lk] = 0;
+          byLane[lk].forEach((p, i) => {
+            if (!lbIsPerson(p)) { if (lbIsTaken(p)) hold[lk]++; return; }
+            const n = lbName(p), back = useOrigin && !lbIsLocked(p) && lanes.includes(origin[n]) && origin[n] !== lk;
+            ppl.push({ name: n, p: p, cur: lk, slot: i + 1, at: back ? origin[n] : lk, back: back, lock: lbIsLocked(p), time: timeOf(n), late: late[n] || null, kin: '' });
+          });
+        });
+        const at = lk => ppl.filter(x => x.at === lk), cnt = lk => hold[lk] + at(lk).length;
+        const latest = lk => Math.max(-1, ...at(lk).map(x => x.time));
+        let stop = null, step = 0;
+        for (let guard = 0; guard < 200 && lanes.length > 1; guard++) {
+          const c = lanes.map(cnt), min = Math.min(...c), max = Math.max(...c);
+          if (max - min <= 1) break;
+          const least = lk => cnt(lk) === min;
+          // 1. 人最多的道 → 移過的人優先，再來是上次晚請假、最晚報名的人 (整道都是 🔒 時，看下一個人多的道)
+          let cand = [];
+          for (let n = max; n >= min + 2 && !cand.length; n--) cand = ppl.filter(x => !x.lock && cnt(x.at) === n);
+          if (!cand.length) { stop = { type: 'locked' }; break; }
+          const rank = {};
+          cand.forEach(x => { if (x.back) rank[x.name] = least(x.cur) ? 2 : 1; });
+          const order = (a, b) => lbOrder(a, b, rank);
+          cand.sort(order);
+          const movers = cand.filter(x => order(x, cand[0]) === 0);
+          let m = movers[0];
+          if (movers.length > 1) {
+            const key = 'm:' + step + ':' + movers.map(x => x.name).join(',');
+            m = movers.find(x => x.name === picks[key]);
+            if (!m) { stop = { type: 'mover', key: key, options: movers.map(x => ({ name: x.name, lane: x.at, slot: x.slot, time: x.time })) }; break; }
+          }
+          // 2. 人最少的道 → 一樣少時：他現在的道 → 有人回原道而空出來的道 → 有家人的道 → 最晚到的道
+          const all = lanes.filter(least), mf = fam(m.name);
+          const kin = lk => at(lk).filter(x => mf && x !== m && fam(x.name) === mf).map(x => x.name);
+          const first = [all.filter(lk => m.back && lk === m.cur), all.filter(lk => ppl.some(x => x.back && x !== m && x.cur === lk && x.at !== lk && at(lk).length < 8)), all.filter(lk => kin(lk).length), all].find(x => x.length);
+          const lateKey = Math.max(...first.map(latest)), targets = first.filter(lk => latest(lk) === lateKey);
+          let t = targets[0];
+          if (targets.length > 1) {
+            const key = 't:' + step + ':' + targets.join(',');
+            t = targets.find(lk => lk === picks[key]);
+            if (!t) { stop = { type: 'target', key: key, options: targets, mover: { name: m.name, lane: m.at, slot: m.slot, time: m.time }, count: min }; break; }
+          }
+          m.kin = all.length > 1 ? (kin(t)[0] || '') : '';
+          m.at = t;
+          step++;
         }
-        if (!cand.length) { out.stop = { type: 'locked' }; break; }
-        const rank = lbMovedRank(moved, lk => lanes.includes(lk) && cnt(lk) === min), order = (a, b) => lbOrder(a, b, rank);
-        cand.sort(order);
-        const movers = cand.filter(c => order(c, cand[0]) === 0);
-        let mover = movers[0];
-        if (movers.length > 1) {
-          const key = 'm:' + out.moves.length + ':' + movers.map(c => c.name).join(',');
-          mover = movers.find(c => c.name === picks[key]);
-          if (!mover) { out.stop = { type: 'mover', key: key, options: movers }; break; }
-        }
-        // 2. 人最少的道 → 一樣少時，有家人的那一道優先，再來是最晚到的那一道
-        const all = lanes.filter(lk => cnt(lk) === min), mf = fam(mover.name);
-        const kin = lk => byLane[lk].filter(p => lbIsPerson(p) && mf && fam(lbName(p)) === mf).map(lbName);
-        const back = all.filter(lk => moved[mover.name] === lk); // 這一場原本的道
-        const home = all.filter(lk => kin(lk).length), least = back.length ? back : (all.length > 1 && home.length ? home : all);
-        const lateKey = Math.max(...least.map(latest));
-        const targets = least.filter(lk => latest(lk) === lateKey);
-        let target = targets[0];
-        if (targets.length > 1) {
-          const key = 't:' + out.moves.length + ':' + targets.join(',');
-          target = targets.find(lk => lk === picks[key]);
-          if (!target) { out.stop = { type: 'target', key: key, options: targets, mover: mover, count: min }; break; }
-        }
-        const src = byLane[mover.lane][mover.slot - 1];
-        const free = byLane[target].findIndex(p => !lbIsTaken(p));
-        // 3. 這一道是別人 (A) 這一場原本的道 → A 回原道，B 接 A 的位子
-        if (!back.length) {
-          const homeBack = [];
-          lanes.filter(lk => lk !== mover.lane && lk !== target).forEach(lk => byLane[lk].forEach((p, i) => {
-            if (lbIsPerson(p) && !lbIsLocked(p) && moved[lbName(p)] === target) homeBack.push({ name: lbName(p), lane: lk, slot: i + 1, time: timeOf(lbName(p)), late: late[lbName(p)] || null });
-          }));
-          homeBack.sort((a, b) => (moved[mover.name] === b.lane ? 1 : 0) - (moved[mover.name] === a.lane ? 1 : 0) || lbOrder(a, b, {}));
-          const A = homeBack[0];
-          if (A) {
-            const pa = byLane[A.lane][A.slot - 1], kinA = kin(A.lane).filter(n => n !== A.name)[0] || '';
-            byLane[mover.lane][mover.slot - 1] = null;
-            byLane[target][free] = { name: A.name, gender: pa.gender || 'M', code: pa.code || '' };
-            byLane[A.lane][A.slot - 1] = { name: mover.name, gender: src.gender || 'M', code: src.code || '' };
-            out.moves.push({ name: A.name, fromLane: A.lane, fromSlot: A.slot, lane: target, slot: free + 1, time: A.time, late: A.late, kin: '', swap: '' });
-            out.moves.push({ name: mover.name, fromLane: mover.lane, fromSlot: mover.slot, lane: A.lane, slot: A.slot, time: mover.time, late: mover.late, kin: kinA, swap: A.name });
-            delete moved[A.name];
-            continue;
+        // 3. 結果一樣時，讓人留在現在的道 (p 要離開 X、q 要進 X，兩人都不是回原道 → p 留下，q 去 p 要去的道)
+        const home = x => x.back && x.at === origin[x.name];
+        for (let again = true; again;) {
+          again = false;
+          const go = ppl.filter(x => x.at !== x.cur && !home(x));
+          for (const a of go) {
+            const q = go.find(y => y !== a && y.at === a.cur && !y.kin && !(y.cur === a.at));
+            if (q) { q.at = a.at; a.at = a.cur; q.kin = a.kin = ''; again = true; break; }
           }
         }
-        const kinName = all.length > 1 && !back.length ? (kin(target)[0] || '') : '';
-        byLane[mover.lane][mover.slot - 1] = null;
-        byLane[target][free] = { name: mover.name, gender: src.gender || 'M', code: src.code || '' };
-        out.moves.push({ name: mover.name, fromLane: mover.lane, fromSlot: mover.slot, lane: target, slot: free + 1, time: mover.time, late: mover.late, kin: kinName, swap: '' });
-      }
-      out.after = snap();
+        return { ppl: ppl, stop: stop, cnt: cnt, over: lanes.some(lk => cnt(lk) > 8) };
+      };
+      let r = solve(true);
+      if (r.over) r = solve(false); // 原本的道坐不下時，從現在的位子開始算
+      // 空出位子 → 回原道的人先坐 (原本的位子空著就坐原位)，再排其他人
+      const out = { before: lanes.map(lk => ({ lane: lk, count: lbCount(byLane[lk]) })), after: lanes.map(lk => ({ lane: lk, count: r.cnt(lk) })), moves: [], players: byLane, stop: r.stop };
+      const go = r.ppl.filter(x => x.at !== x.cur), gone = {}, isHome = x => origin[x.name] === x.at;
+      go.forEach(x => { byLane[x.cur][x.slot - 1] = null; if (isHome(x)) gone[x.cur + '#' + x.slot] = x.name; });
+      go.sort((a, b) => (isHome(b) ? 1 : 0) - (isHome(a) ? 1 : 0) || lbOrder(a, b, {})).forEach(x => {
+        const row = byLane[x.at], own = isHome(x) ? Number(seatOf[x.name]) || 0 : 0;
+        let i = own >= 1 && own <= 8 && !lbIsTaken(row[own - 1]) ? own - 1 : -1;
+        if (i < 0) i = row.findIndex((p, k) => !lbIsTaken(p) && gone[x.at + '#' + (k + 1)]);
+        if (i < 0) i = row.findIndex(p => !lbIsTaken(p));
+        row[i] = { name: x.name, gender: x.p.gender || 'M', code: x.p.code || '' };
+        out.moves.push({ name: x.name, fromLane: x.cur, fromSlot: x.slot, lane: x.at, slot: i + 1, time: x.time, late: x.late, kin: isHome(x) ? '' : x.kin, swap: isHome(x) ? '' : (gone[x.at + '#' + (i + 1)] || '') });
+      });
       return out;
     }
 
@@ -8038,10 +8049,10 @@
     }
     function lbLateSaved(dayKey) { return (lbSignup.late && lbSignup.late[dayKey]) || {}; }
     function lbCtx(dayKey, list) {
-      const saved = lbLateSaved(dayKey), late = {}, moved = {}, start = lbMatchStart(wlDayName(dayKey));
+      const saved = lbLateSaved(dayKey), late = {}, moved = {}, seat = {}, start = lbMatchStart(wlDayName(dayKey));
       lbNamesOf(list).forEach(n => { const x = saved[lbSafeKey(n)]; if (x && x.o && !x.x) late[n] = { o: x.o, t: x.t }; });
-      if (start) lbMovedRows(dayKey, list).forEach(x => { if (lbLateOffset(x.t, start) && !lbIsIn(wlDayName(dayKey), x.name)) moved[x.name] = x.fromLane; });
-      return { late: late, moved: moved, fam: getMemberFamilyName };
+      if (start) lbMovedRows(dayKey, list).forEach(x => { if (lbLateOffset(x.t, start) && !lbIsIn(wlDayName(dayKey), x.name)) { moved[x.name] = x.fromLane; seat[x.name] = x.fromSlot; } });
+      return { late: late, moved: moved, seat: seat, fam: getMemberFamilyName };
     }
     // 17:00 後按請假時，確認視窗多一句提醒
     function lbLeaveWarning() {
@@ -8265,6 +8276,7 @@
         if (!cur) return cur;
         const list = Array.isArray(cur) ? cur : Object.values(cur);
         const p = lbMakePlan(dayKey, list, picks);
+        if (!expect && p.stop && p.stop.type !== 'locked' && Object.keys(lbCtx(dayKey, list).moved).length) return; // 自動：需要幹部選時不做一半
         if (!p.moves.length || (expect && JSON.stringify(p.moves) !== expect)) return; // 不寫入
         p.moves.forEach(m => [m.fromLane, m.lane].forEach(lk => {
           let lo = list.find(l => l && normalizeLane(l.lane) === lk);
@@ -8324,7 +8336,7 @@
     function lbMovedRows(dayKey, list) { return lbMovedAll(dayKey, list).filter(x => x.fromLane !== x.lane); }
     function lbMovedAll(dayKey, list) {
       const last = {};
-      lbMovedList(dayKey).forEach(x => { last[x.name] = { name: x.name, fromLane: last[x.name] && last[x.name].lane === x.fromLane ? last[x.name].fromLane : x.fromLane, lane: x.lane, id: x.id, t: lbKeyTime(x.id, x) }; });
+      lbMovedList(dayKey).forEach(x => { const o = last[x.name] && last[x.name].lane === x.fromLane ? last[x.name] : x; last[x.name] = { name: x.name, fromLane: o.fromLane, fromSlot: o.fromSlot, lane: x.lane, id: x.id, t: lbKeyTime(x.id, x) }; });
       return Object.values(last).map(x => ({ x: x, seat: wlFindSeat(list, x.name) }))
         .filter(r => r.seat && r.seat.lane === r.x.lane).map(r => Object.assign({ slot: r.seat.slot }, r.x));
     }

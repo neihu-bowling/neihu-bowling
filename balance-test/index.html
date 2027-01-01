@@ -1122,7 +1122,7 @@
   </div>
 
   <style>.lb-dot{display:none;}.lb-dot.on{display:inline-block; width:9px; height:9px; border-radius:50%; background:#dc2626; margin-right:3px; vertical-align:middle; flex-shrink:0;}</style>
-  <div id="lbLegend" style="display:none; font-size:12.5px; font-weight:bold; color:#475569; margin:6px 2px 4px; line-height:1.4;"><span class="lb-dot on"></span>人數不均時最先移位（先看上次晚請假，再看較晚報名）</div>
+  <div id="lbLegend" style="display:none; font-size:12.5px; font-weight:bold; color:#475569; margin:6px 2px 4px; line-height:1.4;"><span class="lb-dot on"></span>人數不均時最先移位（先看上次晚請假，再看較晚報名）<button type="button" id="lbRuleBtn" onclick="document.getElementById('lbRuleModal').style.display='flex'" style="margin-left:6px; border:1px solid #2563eb; background:#eff6ff; color:#1d4ed8; border-radius:999px; padding:4px 11px; font-weight:900; font-size:12.5px; line-height:1.3; cursor:pointer; white-space:nowrap; vertical-align:middle;">規則說明</button></div>
 
   <!-- 經典雙欄排版 -->
   <div class="grid-container">
@@ -1280,6 +1280,30 @@
         <button type="button" onclick="lbClose()" style="flex:1; border:1px solid #cbd5e1; background:#f1f5f9; color:#334155; border-radius:9px; padding:11px; font-weight:900; font-size:14.5px; cursor:pointer;">取消</button>
         <button type="button" id="lbOkBtn" onclick="lbConfirm()" style="flex:2; border:none; background:#dc2626; color:#ffffff; border-radius:9px; padding:11px; font-weight:900; font-size:14.5px; cursor:pointer;">確認移位</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ⚖️ 各道人數平均：規則說明（點「規則說明」才出現） -->
+  <div id="lbRuleModal" class="modal-overlay" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal-card" style="text-align:left; max-width:380px; max-height:88vh; display:flex; flex-direction:column; padding:16px 14px;">
+      <div style="font-weight:900; font-size:17px; color:#0f172a;">移位規則說明</div>
+      <div style="overflow-y:auto; flex:1; min-height:0; font-size:14.5px; line-height:1.55; color:#1e293b;">
+        <div style="font-weight:900; color:#1d4ed8; margin-top:10px;">什麼時候會移</div>
+        <div>比賽前一天 17:00 預排結束後，各道人數不均才會移，讓每道最多只差 1 人，打球比較順暢。</div>
+        <div style="font-weight:900; color:#1d4ed8; margin-top:10px;">先移誰</div>
+        <div>從人最多的球道中找：<br>1. 上次晚請假的人，越晚請假越先移。<br>2. 沒有人晚請假，就移最晚報名的人。<br>坐 🔒 保留席的人和幹部道不移。</div>
+        <div style="font-weight:900; color:#1d4ed8; margin-top:10px;">移到哪裡</div>
+        <div>移到人最少的球道。一樣少時，有家人的那一道優先；沒有家人，就移到最晚報名的人所在的那一道。</div>
+        <div style="font-weight:900; color:#1d4ed8; margin-top:10px;">什麼是晚請假</div>
+        <div>前一天 17:00 後才請假，或沒請假也沒來。只影響下一次，下次打完就恢復。</div>
+        <div style="font-weight:900; color:#1d4ed8; margin-top:10px;">報名時間怎麼算</div>
+        <div>每週都有打，保留最早的報名時間。有一次沒打，下次報名時重新記錄。當週請假後又報名，當天有打，時間不變。停練不算沒打。</div>
+        <div style="font-weight:900; color:#1d4ed8; margin-top:10px;">移位之後</div>
+        <div>打開報名網頁會看到通知。之後如果有人請假，需要再平均，移過的人最優先回原本的球道。</div>
+        <div style="font-weight:900; color:#1d4ed8; margin-top:10px;">紅點</div>
+        <div><span class="lb-dot on"></span>是這一道最先會被移的人，不是一定會移。</div>
+      </div>
+      <button type="button" onclick="document.getElementById('lbRuleModal').style.display='none'" style="margin-top:12px; width:100%; border:none; background:#2563eb; color:#ffffff; border-radius:9px; padding:11px; font-weight:900; font-size:15px; cursor:pointer;">知道了</button>
     </div>
   </div>
 

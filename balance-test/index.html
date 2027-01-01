@@ -210,7 +210,7 @@
       else if (f === 'member') { const m = lbMovedList('mon').pop(); if (m) T.who(m.name); else say('還沒有人被移位，請先平均一次。'); }
       else if (f === 'leave') { const n = T.leave(); say(`${n} 請假了`); }
       else if (f === 'line') { const r = T.line(); say(r ? `${r.name} 用 LINE +1，排到 ${r.lane} 道 第 ${r.slot} 位（人最少的道）` : '沒有空位'); }
-      else if (f === 'half' || f === 'all') { if (mode !== 'day') return say('請先把時間切到「當天 08:00」'); const n = T.people().length; T.checkin(f === 'all' ? n : Math.floor(n / 2)); say(f === 'all' ? '全部都報到了，平均按鈕會停用' : `${Math.floor(n / 2)} 人報到了，人數不均還是可以按平均`); }
+      else if (f === 'half' || f === 'all') { if (mode !== 'day') return say('請先把時間切到「當天 08:00」'); const n = T.people().length; T.checkin(f === 'all' ? n : Math.floor(n / 2)); say(f === 'all' ? '全部都報到了，人數不均還是可以按平均' : `${Math.floor(n / 2)} 人報到了，人數不均還是可以按平均`); }
       else if (f === 'auto') { const r = await T.auto(); say(r.why ? '沒有執行：' + r.why : (r.moved ? `系統自動移位 ${r.moved} 人` : '沒有移位') + (r.stop ? (r.stop.type === 'locked' ? '，其餘都是 🔒，無法再平均' : '，還有分不出先後的，請幹部按「平均人數」選擇') : '')); }
       else if (f === 'times') showTimes();
     };
@@ -1106,6 +1106,9 @@
     </div>
     <div id="waitlistAdminList" style="display:none; margin-top:6px; font-size:12.5px; color:#78350f; line-height:1.5;"></div>
   </div>
+
+  <style>.lb-dot{display:none;}.lb-dot.on{display:inline-block; width:9px; height:9px; border-radius:50%; background:#dc2626; margin-right:3px; vertical-align:middle; flex-shrink:0;}</style>
+  <div id="lbLegend" style="display:none; font-size:12.5px; font-weight:bold; color:#475569; margin:6px 2px 4px; line-height:1.4;"><span class="lb-dot on"></span>每道最晚報名的隊友，人數不均時可能優先移位</div>
 
   <!-- 經典雙欄排版 -->
   <div class="grid-container">
@@ -3806,13 +3809,13 @@
             if (isSlotChangedJoin) {
               html += `
                 <td onclick="handlePlayerClick('${escapeJsAttr(p.name)}', '${laneKey}', ${slotIndex})" style="cursor:pointer; width:66%; background:#fef3c7; border:2px solid #f59e0b; font-weight:900;" class="${colorClass}${selfCls}">
-                  ${adminResTag}${nameHtml}
+                  ${adminResTag}<span class="lb-dot" data-lane="${laneKey}" data-name="${escapeHtml(p.name)}"></span>${nameHtml}
                 </td>
               `;
             } else {
               html += `
                 <td onclick="handlePlayerClick('${escapeJsAttr(p.name)}', '${laneKey}', ${slotIndex})" style="cursor:pointer; width:66%;" class="${colorClass}${selfCls}">
-                  ${adminResTag}${nameHtml}
+                  ${adminResTag}<span class="lb-dot" data-lane="${laneKey}" data-name="${escapeHtml(p.name)}"></span>${nameHtml}
                 </td>
               `;
             }
@@ -7990,14 +7993,12 @@
 
     // 這個人今天報到了沒有
     function lbIsIn(day, name) { return lbCheckin.day === day && !!lbCheckin.ci[lbSafeKey(name)]; }
-    // 現在能不能平均：前一天 17:00 後，到比賽當天全部的人都報到為止 (幹部按鈕)。系統自動平均 (auto) 有人報到就不執行
+    // 現在能不能平均：前一天 17:00 後，到比賽當天 10:00 為止，不管幾人報到 (幹部按鈕)。系統自動平均 (auto) 有人報到就不執行
     function lbBlockReason(day, auto) {
       if (isMaintenanceMode()) return '系統維修中，暫停使用';
       if (isDayHolidayPaused(day)) return '這場停練，不用平均';
       if (!isPreLockActive(day)) return '前一天 17:00 預排結束後才能使用';
-      const names = lbNamesOf(wlDayList(wlDayKey(day))), n = names.filter(x => lbIsIn(day, x)).length;
-      if (auto && n) return '今天已有人報到，系統不再自動平均';
-      if (n && n === names.length) return '全部的人都已報到，不能再平均';
+      if (auto && lbNamesOf(wlDayList(wlDayKey(day))).some(x => lbIsIn(day, x))) return '今天已有人報到，系統不再自動平均';
       return '';
     }
     function lbWatchCheckin(day) {
@@ -8021,12 +8022,36 @@
         .sort((a, b) => lbKeyTime(a.id, a) - lbKeyTime(b.id, b) || (a.id < b.id ? -1 : 1));
     }
 
+    // 每一道最晚報名的人 (🔒 的人不會被移，不算；幹部道不標；分不出先後的不標)，回傳 { 球道: 姓名 }
+    function lbLatestByLane(list, openStr, staffStr, times) {
+      const res = {};
+      (list || []).forEach(l => {
+        const lk = l && l.lane ? normalizeLane(l.lane) : '';
+        if (!lk || !isLaneOpen(lk, openStr) || isLaneStaff(lk, staffStr)) return;
+        const c = normalize8Players(l.players).filter(p => lbIsPerson(p) && !lbIsLocked(p)).map(p => ({ n: lbName(p), t: Number(times[lbName(p)]) || 0 })).sort((a, b) => b.t - a.t);
+        if (c.length && c[0].t && (c.length === 1 || c[0].t > c[1].t)) res[lk] = c[0].n;
+      });
+      return res;
+    }
+    // 名字前面的紅點 (位置與 🔒 相同)
+    function lbDrawDots(dayKey, list) {
+      const late = isDayHolidayPaused(currentDay) ? {} : lbLatestByLane(list, wlOpenStr(dayKey), getStaffLaneForDay(currentDay, (rawResponse && rawResponse.config) || {}), lbTimes(dayKey, list));
+      let any = false;
+      document.querySelectorAll('td .lb-dot').forEach(el => {
+        const on = late[normalizeLane(el.dataset.lane)] === el.dataset.name;
+        el.classList.toggle('on', on);
+        if (on) any = true;
+      });
+      const lg = document.getElementById('lbLegend');
+      if (lg) lg.style.display = any ? 'block' : 'none';
+    }
     function renderLaneBalance() {
       try {
         const card = document.getElementById('lbCard'), notice = document.getElementById('lbNotice');
         if (!card || !notice || !rawResponse || !rawResponse.data) return;
         const dayKey = wlDayKey(currentDay), list = wlDayList(dayKey);
         lbWatchCheckin(currentDay);
+        lbDrawDots(dayKey, list);
         // 被移的隊友：畫面上方通知，直到輪道或按「知道了」
         const mine = currentUserName ? lbMovedList(dayKey).filter(x => x.name === currentUserName).pop() : null;
         const seat = mine ? wlFindSeat(list, currentUserName) : null;

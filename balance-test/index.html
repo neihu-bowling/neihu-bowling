@@ -136,6 +136,7 @@
   if (!LS.getItem('bowling_player_name')) asOfficer();
   const wipe = () => { Object.keys(REAL).filter(k => k.startsWith(PX + 's_') && !/bowling_(player|admin)/.test(k)).forEach(k => REAL.removeItem(k)); };
 
+  const ciNow = () => { const d = new RD(S.mon), z = n => String(n).padStart(2, '0'); return get(`scores/m/${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}/ci`) || {}; };
   // ---- 測試操作 ----
   const T = window.LBT = {
     S: () => S,
@@ -167,11 +168,11 @@
       return { name: m.name, lane: t.l.lane, slot: t.s + 1 };
     },
     async auto() {
-      const why = window.lbBlockReason('週一'); if (why) return { why: why };
+      const why = window.lbBlockReason('週一', true); if (why) return { why: why };
       const plan = await window.lbRun('週一', {}, null, '⚖️ 系統自動平均');
       return { moved: plan ? plan.moves.length : 0, stop: window.lbMakePlan('mon', T.list(), {}).stop };
     },
-    checkin() { const d = new RD(S.mon), z = n => String(n).padStart(2, '0'); put(`scores/m/${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}/ci/${T.people()[0].name}`, 1); },
+    checkin(n) { const d = new RD(S.mon), z = n => String(n).padStart(2, '0'); put(`scores/m/${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}/ci`, Object.fromEntries(T.people().map(x => x.name).filter((x, i) => i < n || ciNow()[x]).map(x => [x, 1]))); },
     // 輪道：先保存每個人的報名時間 (只留當天有打的)，再整道往下一道移、清掉異動紀錄
     rotate() {
       const list = T.list(), names = lbNamesOf(list), times = lbTimesFrom(S.db.signupTimes.mon, S.db.adminChanges.mon, names), keep = {};
@@ -197,7 +198,7 @@
       <div style="margin-top:5px; display:flex; flex-wrap:wrap; gap:5px; align-items:center;"><b>1.名單</b><select onchange="LBT.reset(this.value)" style="font-size:13px; padding:5px;">${opts.map(o => `<option value="${o[0]}" ${o[0] === S.kind ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>${B('重新開始', 'reset')}</div>
       <div style="margin-top:5px; display:flex; flex-wrap:wrap; gap:5px; align-items:center;"><b>2.時間</b>${B('前一天 16:00', 'before', mode === 'before' ? '#fb923c' : '')}${B('前一天 17:05', 'after', mode === 'after' ? '#fb923c' : '')}${B('當天 08:00', 'day', mode === 'day' ? '#fb923c' : '')}${B('輪道到下週', 'rotate')}</div>
       <div style="margin-top:5px; display:flex; flex-wrap:wrap; gap:5px; align-items:center;"><b>3.身分</b>${B('幹部', 'officer', isOff ? '#fb923c' : '')}${B(isOff ? '被移的隊友' : '隊友 ' + me, 'member', isOff ? '' : '#fb923c')}</div>
-      <div style="margin-top:5px; display:flex; flex-wrap:wrap; gap:5px; align-items:center;"><b>4.動作</b>${B('系統自動平均', 'auto', '#bbf7d0')}${B('1 人請假', 'leave')}${B('LINE +1', 'line')}${B('1 人報到', 'checkin')}${B('看報名時間', 'times')}</div></div>`;
+      <div style="margin-top:5px; display:flex; flex-wrap:wrap; gap:5px; align-items:center;"><b>4.動作</b>${B('系統自動平均', 'auto', '#bbf7d0')}${B('1 人請假', 'leave')}${B('LINE +1', 'line')}${B('一半的人報到', 'half')}${B('全部報到', 'all')}${B('看報名時間', 'times')}</div></div>`;
     document.body.prepend(el);
     T.ui = async f => {
       const say = m => showToast(m, 4000, false);
@@ -209,7 +210,7 @@
       else if (f === 'member') { const m = lbMovedList('mon').pop(); if (m) T.who(m.name); else say('還沒有人被移位，請先平均一次。'); }
       else if (f === 'leave') { const n = T.leave(); say(`${n} 請假了`); }
       else if (f === 'line') { const r = T.line(); say(r ? `${r.name} 用 LINE +1，排到 ${r.lane} 道 第 ${r.slot} 位（人最少的道）` : '沒有空位'); }
-      else if (f === 'checkin') { if (mode !== 'day') return say('請先把時間切到「當天 08:00」'); T.checkin(); say('有 1 人報到了，平均按鈕會停用'); }
+      else if (f === 'half' || f === 'all') { if (mode !== 'day') return say('請先把時間切到「當天 08:00」'); const n = T.people().length; T.checkin(f === 'all' ? n : Math.floor(n / 2)); say(f === 'all' ? '全部都報到了，平均按鈕會停用' : `${Math.floor(n / 2)} 人報到了，人數不均還是可以按平均`); }
       else if (f === 'auto') { const r = await T.auto(); say(r.why ? '沒有執行：' + r.why : (r.moved ? `系統自動移位 ${r.moved} 人` : '沒有移位') + (r.stop ? (r.stop.type === 'locked' ? '，其餘都是 🔒，無法再平均' : '，還有分不出先後的，請幹部按「平均人數」選擇') : '')); }
       else if (f === 'times') showTimes();
     };
@@ -7881,7 +7882,7 @@
     //   分不出先後時不自動決定，由幹部選擇。
     const LB_TAG = '⚖️';
     let lbSignup = {};            // 雲端保存的報名時間 { mon: { 姓名: 毫秒 }, thu: {...} }
-    let lbCheckin = { path: '', ref: null, on: false };
+    let lbCheckin = { path: '', ref: null, ci: {} };
     let lbView = null;            // 預覽視窗目前的內容 { day, plan, picks }
 
     function lbName(p) { return (p && p.name) ? String(p.name).trim() : ''; }
@@ -7987,12 +7988,16 @@
       return lbPlan(list, wlOpenStr(dayKey), getStaffLaneForDay(wlDayName(dayKey), cfg), lbTimes(dayKey, list), picks);
     }
 
-    // 現在能不能平均：前一天 17:00 後，到比賽當天第一個人報到前
-    function lbBlockReason(day) {
+    // 這個人今天報到了沒有
+    function lbIsIn(day, name) { return lbCheckin.day === day && !!lbCheckin.ci[lbSafeKey(name)]; }
+    // 現在能不能平均：前一天 17:00 後，到比賽當天全部的人都報到為止 (幹部按鈕)。系統自動平均 (auto) 有人報到就不執行
+    function lbBlockReason(day, auto) {
       if (isMaintenanceMode()) return '系統維修中，暫停使用';
       if (isDayHolidayPaused(day)) return '這場停練，不用平均';
       if (!isPreLockActive(day)) return '前一天 17:00 預排結束後才能使用';
-      if (lbCheckin.on && lbCheckin.day === day) return '今天已有人報到，請在記分表調整';
+      const names = lbNamesOf(wlDayList(wlDayKey(day))), n = names.filter(x => lbIsIn(day, x)).length;
+      if (auto && n) return '今天已有人報到，系統不再自動平均';
+      if (n && n === names.length) return '全部的人都已報到，不能再平均';
       return '';
     }
     function lbWatchCheckin(day) {
@@ -8000,11 +8005,11 @@
       const path = ymd ? `scores/m/${ymd}/ci` : '';
       if (path === lbCheckin.path || !rtdb) return;
       if (lbCheckin.ref) lbCheckin.ref.off('value', lbCheckin.cb);
-      lbCheckin = { path: path, ref: null, on: false, day: day };
+      lbCheckin = { path: path, ref: null, ci: {}, day: day };
       if (!path) return;
       const me = lbCheckin;
       me.ref = rtdb.ref(path);
-      me.cb = snap => { me.on = Object.values(snap.val() || {}).some(Boolean); renderLaneBalance(); };
+      me.cb = snap => { me.ci = snap.val() || {}; renderLaneBalance(); };
       me.ref.on('value', me.cb, () => {});
     }
 
@@ -8092,12 +8097,12 @@
       const row = 'padding:7px 0; border-bottom:1px dashed #cbd5e1; font-size:14px; line-height:1.5;';
       let html = '';
       if (lbView.changed) html += '<div style="background:#fef3c7; color:#92400e; border-radius:8px; padding:7px 10px; font-size:13px; font-weight:bold; margin-bottom:8px;">名單剛剛有變動，已重新計算，請再看一次。</div>';
-      if (p.moves.length) html += p.moves.map((m, i) => `<div style="${row}"><b>${i + 1}. ${escapeHtml(m.name)}</b>　${escapeHtml(m.fromLane)} 道 ➔ <b style="color:#1d4ed8;">${escapeHtml(m.lane)} 道 第 ${m.slot} 位</b><div style="font-size:12px; color:#64748b;">報名時間 ${escapeHtml(lbTimeText(m.time))}</div></div>`).join('');
+      if (p.moves.length) html += p.moves.map((m, i) => `<div style="${row}"><b>${i + 1}. ${escapeHtml(m.name)}</b>　${escapeHtml(m.fromLane)} 道 ➔ <b style="color:#1d4ed8;">${escapeHtml(m.lane)} 道 第 ${m.slot} 位</b><div style="font-size:12px; color:#64748b;">報名時間 ${escapeHtml(lbTimeText(m.time))}${lbIsIn(lbView.day, m.name) ? '　<b style="color:#b45309;">已報到，請當面告知</b>' : ''}</div></div>`).join('');
       const btn = 'border:1.5px solid #f59e0b; background:#ffffff; color:#92400e; border-radius:8px; padding:7px 10px; font-weight:900; font-size:14px; cursor:pointer;';
       const s = p.stop;
       if (s && s.type === 'mover') {
         const lanes = [...new Set(s.options.map(o => o.lane))];
-        html += `<div style="background:#fffbeb; border:1.5px solid #f59e0b; border-radius:10px; padding:9px 10px; margin-top:8px;"><div style="font-weight:900; color:#92400e; font-size:14px;">第 ${p.moves.length + 1} 位：分不出先後，請幹部選一位要移的人</div>${lanes.map(lk => `<div style="margin-top:7px; font-size:13px; font-weight:bold; color:#334155;">${escapeHtml(lk)} 道</div><div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;">${s.options.filter(o => o.lane === lk).map(o => `<button type="button" class="lb-pick" style="${btn}" onclick="lbPick('${escapeJsAttr(s.key)}','${escapeJsAttr(o.name)}')">${escapeHtml(o.name)}</button>`).join('')}</div>`).join('')}</div>`;
+        html += `<div style="background:#fffbeb; border:1.5px solid #f59e0b; border-radius:10px; padding:9px 10px; margin-top:8px;"><div style="font-weight:900; color:#92400e; font-size:14px;">第 ${p.moves.length + 1} 位：分不出先後，請幹部選一位要移的人</div>${lanes.map(lk => `<div style="margin-top:7px; font-size:13px; font-weight:bold; color:#334155;">${escapeHtml(lk)} 道</div><div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;">${s.options.filter(o => o.lane === lk).map(o => `<button type="button" class="lb-pick" style="${btn}" onclick="lbPick('${escapeJsAttr(s.key)}','${escapeJsAttr(o.name)}')">${escapeHtml(o.name)}${lbIsIn(lbView.day, o.name) ? '（已報到）' : ''}</button>`).join('')}</div>`).join('')}</div>`;
       } else if (s && s.type === 'target') {
         html += `<div style="background:#fffbeb; border:1.5px solid #f59e0b; border-radius:10px; padding:9px 10px; margin-top:8px;"><div style="font-weight:900; color:#92400e; font-size:14px;">${escapeHtml(s.mover.name)} 要從 ${escapeHtml(s.mover.lane)} 道移走，下面幾道${s.count ? `都是 ${s.count} 人，分不出哪一道最晚到` : '都是空的'}，請幹部選一道</div><div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:7px;">${s.options.map(lk => `<button type="button" class="lb-pick" style="${btn}" onclick="lbPick('${escapeJsAttr(s.key)}','${escapeJsAttr(lk)}')">${escapeHtml(lk)} 道</button>`).join('')}</div></div>`;
       } else if (s && s.type === 'locked') {

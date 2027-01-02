@@ -476,10 +476,25 @@
       on('attendance/days', 'days', v => { D.rawDays = v || {}; });
       on('attendance/bonus', 'bonus', v => { D.bonus = v || {}; });
     }
+    // 目前連線裝置數：開著球隊專區時在雲端留一個記號，關掉或斷線時雲端自動刪除。只用來計算台數，失敗時不影響任何功能
+    function markDeviceOnline() {
+      try {
+        let current = null;
+        db.ref('.info/connected').on('value', snap => {
+          if (!snap.val()) return;
+          const previous = current;
+          const mark = current = db.ref(`scores/cn/v/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`);
+          if (previous) previous.remove().catch(() => {});
+          mark.onDisconnect().remove()
+            .then(() => { if (current === mark) return mark.set(firebase.database.ServerValue.TIMESTAMP); })
+            .catch(() => {});
+        });
+      } catch (e) { console.warn('Device marker error:', e); }
+    }
     try {
       firebase.initializeApp(firebaseConfig);
       db = firebase.database();
-      firebase.auth().signInAnonymously().catch(e => console.warn('匿名登入失敗:', e)).then(start);
+      firebase.auth().signInAnonymously().catch(e => console.warn('匿名登入失敗:', e)).then(start).then(markDeviceOnline);
       setTimeout(() => { if (Object.keys(D.got).length < 5 && !denied) $('app').innerHTML = head('🏠 球隊專區') + '<div class="box center">⏳ 連線較慢，資料讀取中…<br>若一直沒有出現，請重新開啟。</div>'; }, 10000);
     } catch (e) { console.warn(e); denied = true; render(); }
   </script>

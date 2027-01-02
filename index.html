@@ -1790,8 +1790,29 @@
             resolve();
           }
         });
+        firebaseSignInPromise.then(markDeviceOnline);
       }
       firebaseSignInPromise.then(() => setupFirebaseListeners());
+    }
+
+    // ★ 2026-12-31 目前連線裝置數：開著報名 APP 時在雲端留一個記號，關掉或斷線時雲端自動刪除
+    //   只用來計算台數，失敗時不影響任何功能
+    function markDeviceOnline() {
+      try {
+        if (!rtdb) return;
+        let current = null;
+        rtdb.ref('.info/connected').on('value', snap => {
+          if (!snap.val()) return;
+          const previous = current;
+          const mark = current = rtdb.ref(`scores/cn/a/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`);
+          if (previous) previous.remove().catch(() => {});
+          mark.onDisconnect().remove()
+            .then(() => { if (current === mark) return mark.set(firebase.database.ServerValue.TIMESTAMP); })
+            .catch(() => {});
+        });
+      } catch (e) {
+        console.warn('Device marker error:', e);
+      }
     }
 
     // ★ 關鍵防護：嚴格維持 8 席固定席位映射，防止 Firebase 稀疏物件造成隊員往前補位 (Object.values 壓縮陷阱)

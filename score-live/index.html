@@ -172,14 +172,15 @@ tr.e td{background:#fff}tr.e td.lane{background:var(--g)}tr.e td.s0{background:#
 header{padding:8px 10px;gap:8px}#rkb{flex:1 1 100%;order:2}#rkb .qB,#rkb .qC{font-size:17px!important}.rk header{flex-wrap:wrap}.tabs{gap:4px;margin:0 -20px 14px;padding:8px 8px 0;flex-wrap:nowrap}.tabs h2{display:none}#dl .tabs [aria-pressed]{padding:0 9px;font-size:16px;min-height:44px;white-space:nowrap}#dl .tabs [aria-pressed=true]{min-height:48px}.tabs #ok{white-space:nowrap;padding:0 12px;margin-left:auto}#dl input[type=text],#dl textarea{max-width:100%}#dl label{max-width:100%}#dl{overflow-x:hidden}#pv_o,#full,#lb_o,#z_g{display:none!important}h1{font-size:19px}.evw{font-size:18px;margin:0}.set{flex-wrap:wrap}.set button{padding:0 10px;min-height:44px}#hcnt{margin-right:0}#msg.w{position:fixed;left:8px;right:8px;bottom:10px;z-index:6;background:#b00000;color:#fff;font-size:18px;font-weight:700;padding:12px;border-radius:8px}.rk #mb{display:none}#rkv{overflow:auto}}
 @media(max-width:700px){body:not(.rk) #pg{min-height:0}body:not(.rk) #pg #b{flex:none}}
 @media(max-width:700px){#b .mo tr.e td.gh+td.ad{background:linear-gradient(90deg,#0000 73.418%,#fff6cf 73.418% 89.873%,#0000 89.873%) #fff}#b .mo tr.e td.gh.bl{background:#e65100;color:#fff;font-size:min(calc(min(4.6vw,22px)*var(--nz,1.125)),calc(19vw/var(--n,3)));padding:2px;white-space:nowrap}#b .mo tr.e td.gh.bl{animation-name:blg}@keyframes blg{50%{background:#fff;color:var(--c)}}#b .mo td.nm:is(.bl,.sw) small{color:inherit}#b .mo td.sw b{font-weight:inherit}#b .mo td.sw span{align-content:center}#mb button.zb{animation:zb 1s steps(1) infinite}@keyframes zb{50%{background:#e65100;color:#fff}}#y_n{box-sizing:border-box;padding:10px;font-size:18px;gap:8px;max-height:60vh;overflow-y:auto}#y_n .q{flex:0 1 auto;margin-right:0;max-width:100%}#y_n .q b{white-space:normal;line-height:1.9;min-width:0}#y_n i{white-space:nowrap}}@media(max-width:700px) and (prefers-reduced-motion:reduce){#mb button.zb{animation:none;background:#e65100;color:#fff}#b .mo tr.e td.gh.bl{animation:none}}
+#dv_n{background:#b00000;color:#fff;font-size:18px;padding:6px 12px;border-radius:6px;white-space:nowrap}#dv_n[hidden]{display:none}#dv_w.w b{color:#c00000}
 </style></head><body><div id="ld">讀取中…</div>
-<div id="pg"><header><div id="tmw"><h1 id="et"></h1><select id="tm" aria-label="目前套用的球隊" hidden></select></div><div class="evw"><span id="evt"></span><select id="ev" aria-label="目前套用的賽事"></select></div><button id="y_b" aria-label="選擇比賽"></button><button id="w_b"></button><button id="y_u" hidden></button><b id="xl_n" role="status" hidden></b><b id="lkx" role="status" hidden>⚠️ 連動已關閉</b><div id="hcnt" aria-label="未報到人數"></div>
+<div id="pg"><header><div id="tmw"><h1 id="et"></h1><select id="tm" aria-label="目前套用的球隊" hidden></select></div><div class="evw"><span id="evt"></span><select id="ev" aria-label="目前套用的賽事"></select></div><button id="y_b" aria-label="選擇比賽"></button><button id="w_b"></button><button id="y_u" hidden></button><b id="xl_n" role="status" hidden></b><b id="dv_n" role="status" hidden></b><b id="lkx" role="status" hidden>⚠️ 連動已關閉</b><div id="hcnt" aria-label="未報到人數"></div>
 <div id="rkb" hidden></div>
 <div class="set"><button id="z_g"></button><button id="r_g">排名</button><button id="pv_o">列印</button><button id="ln_o">匯出</button><button id="my_o">收支</button><button id="cfg">設定</button><button id="full">全螢幕</button></div></header><div id="ts" hidden></div><div id="wm" role="status" hidden></div><nav id="mb" aria-label="球道"></nav>
 <main id="b"></main><section id="rkv" aria-label="名次表" hidden><div id="rkt"></div><div id="rkf"></div></section><div id="msg" role="status"></div></div>
 <section id="bidsec"><dialog id="d3" class="big" open aria-label="標會"><div class="row"><b id="evb"></b><div id="hcn2" aria-label="今天人數"></div><span id="bs"></span></div><div class="row" id="bm"></div><div class="scroll" id="bt"></div>
 <div class="row"><b id="ct"></b><span>依該局分數由高到低</span></div><div id="ck"></div><div class="end" style="margin-top:14px"></div></dialog></section>
-<dialog id="dl" class="big" aria-labelledby="dt"><div class="tabs"><h2 id="dt">設定</h2><button id="tb0" aria-pressed="true">球道設定</button><button id="tb1" aria-pressed="false">賽事設定</button><button id="tb2" aria-pressed="false">修改紀錄</button><button id="ok">完成</button></div><div id="p0"><p>點選球館今天給的球道，深綠色是開放。不連續也可以。</p><div class="row"><label>球館總道數<input id="tl" type="number" min="2" max="64" step="2"></label></div><div id="ln"></div><div id="lk_w" hidden><label><input type="checkbox" id="lk"> 和報名系統連動</label><span id="lk_s"></span></div><div id="ng_w" class="lkw" hidden><label><input type="checkbox" id="ng"> 已報到的人不能自己請假</label><span id="ng_s"></span></div><div id="ro_w" class="lkw" hidden><label><input type="checkbox" id="ro"> 全部報到後，10:00 就輪道</label><span id="ro_s"></span></div><p id="vr" hidden></p><p id="lm" role="status"></p>
+<dialog id="dl" class="big" aria-labelledby="dt"><div class="tabs"><h2 id="dt">設定</h2><button id="tb0" aria-pressed="true">球道設定</button><button id="tb1" aria-pressed="false">賽事設定</button><button id="tb2" aria-pressed="false">修改紀錄</button><button id="ok">完成</button></div><div id="p0"><p>點選球館今天給的球道，深綠色是開放。不連續也可以。</p><div class="row"><label>球館總道數<input id="tl" type="number" min="2" max="64" step="2"></label></div><div id="ln"></div><div id="lk_w" hidden><label><input type="checkbox" id="lk"> 和報名系統連動</label><span id="lk_s"></span></div><div id="ng_w" class="lkw" hidden><label><input type="checkbox" id="ng"> 已報到的人不能自己請假</label><span id="ng_s"></span></div><div id="ro_w" class="lkw" hidden><label><input type="checkbox" id="ro"> 全部報到後，10:00 就輪道</label><span id="ro_s"></span></div><div id="dv_w" class="lkw"><b id="dv_b">目前連線裝置</b><span id="dv_s"></span></div><p id="vr" hidden></p><p id="lm" role="status"></p>
 <div class="end"><button id="all">全部開放</button><button id="auto">照報名 APP 的球道</button></div><div id="ly_w"><b>記分表排列</b><label>排數<select id="ly_c"><option value="0">自動</option><option value="1">1 排</option><option value="2">2 排</option><option value="3">3 排</option><option value="4">4 排</option><option value="5">5 排</option><option value="6">6 排</option></select></label><label>每排列數<input id="ly_r" type="number" inputmode="numeric" min="8" max="100" placeholder="自動"></label><label>超過一頁<select id="ly_o"><option value="0">不可以</option><option value="1">可以，往下捲動</option></select></label><button id="ly_a">全部改回自動</button><p id="ly_s" role="status"></p><p>只影響這台電腦。每排列數空白就是自動；要先填列數，才能選超過一頁。</p></div></div><div id="p1" hidden></div><div id="p2" hidden><div id="sl"></div></div></dialog>
 <div id="y_n" role="status" hidden></div>
 <div id="y_w" role="status"></div><dialog id="y_d" aria-labelledby="y_h"><div class="t"><h2 id="y_h">選擇比賽</h2><button id="y_1" aria-pressed="true">最近場次</button><button id="y_2" aria-pressed="false">歷史場次</button><button id="y_x" class="okb">完成</button></div><button id="pr_b"><b>🧪 測試用的賽事</b><span>練習用，不影響正式資料</span></button><p id="pr_m" role="status" hidden></p><div id="y_l"></div><div id="y_g" hidden></div><p id="y_s" role="status"></p><div id="y_e"></div></dialog>
@@ -204,7 +205,7 @@ let ready=false,LN=[];
 // ===== 正式版資料：雲端（Firebase）＋這台電腦各存一份 =====
 // MODE：test＝只讀報名名單，修改都存在 scores/test；sim＝和「報名 APP 測試版」連動，用複製的名單；live＝正式
 // BASE：報名系統資料的位置（sim 用複製的那一份，不會動到真正的名單）
-const VER='1/1-3',PRK='score_prac',PR=(()=>{try{const v=JSON.parse(sessionStorage.getItem(PRK));if(!v)return null;if(v.d!==new Date(Date.now()+288e5).toISOString().slice(0,10)){sessionStorage.removeItem(PRK);return null}if(v.z){Object.keys(localStorage).filter(k=>k.startsWith('score_p_')).forEach(k=>localStorage.removeItem(k));sessionStorage.setItem(PRK,JSON.stringify({d:v.d}))}return v}catch{return null}})(),MODE=PR?'test':'live',TEST=MODE!=='live',SIM=MODE==='sim',LINK=MODE!=='test',ROOT={test:'scores/prac',sim:'scores/sim/s',live:'scores'}[MODE],BASE=SIM?'scores/sim/app/':'',LS={test:'score_p_',sim:'score_s_',live:'score_'}[MODE],J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
+const VER='1/2-1',PRK='score_prac',PR=(()=>{try{const v=JSON.parse(sessionStorage.getItem(PRK));if(!v)return null;if(v.d!==new Date(Date.now()+288e5).toISOString().slice(0,10)){sessionStorage.removeItem(PRK);return null}if(v.z){Object.keys(localStorage).filter(k=>k.startsWith('score_p_')).forEach(k=>localStorage.removeItem(k));sessionStorage.setItem(PRK,JSON.stringify({d:v.d}))}return v}catch{return null}})(),MODE=PR?'test':'live',TEST=MODE!=='live',SIM=MODE==='sim',LINK=MODE!=='test',ROOT={test:'scores/prac',sim:'scores/sim/s',live:'scores'}[MODE],BASE=SIM?'scores/sim/app/':'',LS={test:'score_p_',sim:'score_s_',live:'score_'}[MODE],J=JSON.stringify,JP=(t,d=null)=>{try{return JSON.parse(t)}catch{return d}};
 const API='https://script.google.com/macros/s/AKfycbxsgDcINyj9LfuAEipn8J1YKPrTtBr0Bm1MPj29RRCeKuRb60ITretQ0PK2o4CL4XJV/exec';
 const FBC={apiKey:'AIzaSyAlUyBTmBcDBlYve5mlffHbfddtkvmseHA',authDomain:'neihu-bowling.firebaseapp.com',databaseURL:'https://neihu-bowling-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'neihu-bowling',appId:'1:174027473106:web:7ae77ce3063a20eb79ed0b'};
 const lget=k=>{try{return JP(localStorage.getItem(LS+k))}catch{return null}};
@@ -423,7 +424,7 @@ const relink=()=>{if(!M||!ready)return;const id=st.sc;M.keep();M.detach();ldetac
 
 // ----- 這一場的內容 ⇄ 雲端路徑 -----
 let M=null,SD=null,LG=null,rx=false,SG=null; // M 這一場、SD 全部設定、rx 正在套用雲端的內容
-const KS0=['ed','mk','ci','draw','dc','kp','pc','bn','lgm'],yact=()=>ys().past||!!st.rot||Object.values(st.ed).some(v=>v!=='')||Object.values(st.mk).some(Boolean)||Object.values(st.ci).some(Boolean)||LINK&&lnk()&&real8()===ys().k&&st.n>0;
+const KS0=['ed','mk','ci','draw','dc','kp','pc','bn','lgm'],yact=()=>ys().past||!!st.rot||Object.values(st.ed).some(v=>v!=='')||Object.values(st.mk).some(Boolean)||Object.values(st.ci).some(Boolean)||LINK&&lnk()&&real8()===ys().k&&st.n>0||!!fb&&ready&&xon();
 const tmc=()=>st.tm.map(({cur,...t})=>t);
 const cfgOf=()=>J({h:T().h,ev:today(),items:st.items,tl:st.tl});
 function fl(){const F={},n=i=>nk(P[i-1].nm);
@@ -470,7 +471,7 @@ addEventListener('beforeunload',e=>{if(ywaitn()&&(online||lfail)){e.preventDefau
 // 結束的場次只能看；按標題列的按鈕才能改，換場或關掉頁面就鎖回去
 let yun=false;const yro=()=>!!ys().past&&!yun;
 const yul=()=>{const x=ys(),b=$('y_u');b.hidden=!x.past;b.className=yun?'on':'';b.innerHTML=yun?'✏️ 修改中<br>點這裡鎖上':'🔒 已結束<br>點這裡修改'};
-const yrset=()=>{const o=yro();document.body.classList.toggle('ro',o);yul();if(o&&$('b').contains(document.activeElement))document.activeElement.blur();document.querySelectorAll('#b input').forEach(x=>{x.readOnly=o||(lotted()||xon())&&!x.dataset.b;x.tabIndex=o?-1:0});document.querySelectorAll('#bt input').forEach(x=>x.disabled=o||x.dataset.d!==undefined&&xon());['ev','tm','cfg','z_g'].forEach(i=>$(i).disabled=o||i==='z_g'&&rkon);if($('ar')){$('ar').disabled=o;const t=amount().three;[0,1,2].forEach(i=>$('am'+i).disabled=o||i===2&&!t)}};
+const yrset=()=>{const o=yro();document.body.classList.toggle('ro',o);yul();if(o&&$('b').contains(document.activeElement))document.activeElement.blur();document.querySelectorAll('#b input').forEach(x=>{x.readOnly=o||(lotted()||xon())&&!x.dataset.b;x.tabIndex=o?-1:0});document.querySelectorAll('#bt input').forEach(x=>x.disabled=o||x.dataset.d!==undefined&&xon());['ev','tm','cfg','z_g'].forEach(i=>$(i).disabled=o||i==='z_g'&&rkon);if($('ar')){$('ar').disabled=o;const t=amount().three;[0,1,2].forEach(i=>$('am'+i).disabled=o||xla()||i===2&&!t);if(!o&&xla())$('ar').disabled=true}};
 const ylock=()=>{yun=false};
 function ygo(id){if(id===st.sc&&M)return;zsp=false;zspt();ylock();M?.detach();ldetach(1);M=null;st.sc=id;st.pq=[];yu=null;ytip='';sg=0;const x=ys();
  NL=null;if(!x.past){const cut=cutT(x.k),o=lget(lkey0(x.k))||(cut?lget('d:'+x.k):null);NL={k:x.k,key:lkey0(x.k),lk:lnk(),cut,mq:cut?o?.mq||[]:[],raw:o?.raw||grid0(),q:o?.q||[],src:o?.src,had:!!o,got:false}}
@@ -766,7 +767,7 @@ $('mk').onchange=e=>{const p=P[cur],k=+e.target.dataset.k,q=+e.target.dataset.n;
 // 標會視窗
 // 標會比例：「超過」取符合裡人數最多的一條；沒有符合的「超過」才看「以下」，取人數最少的一條
 const over=(b,n)=>b.r.filter(x=>n>x.n).sort((x,y)=>y.n-x.n)[0],under=(b,n)=>b.q.filter(x=>n<=x.n).sort((x,y)=>x.n-y.n)[0];
-const amount=()=>{const n=RS().filter(p=>p.mk).length,pot=Math.round(n*st.fee/st.G),b=today().b,o=over(b,n),c=o||under(b,n),p=c?c.p:[0,0,0],three=p[2]>0,s=p.map(x=>x/100);const v=s.map(x=>Math.round(pot*x));if(c)v[three?2:1]=pot-v[0]-(three?v[1]:0);return{n,pot,three,v,p,t:o?`超過 ${o.n} 人`:c?`${c.n} 人以下`:''}};
+const amount=()=>amtof(RS().filter(p=>p.mk).length,today().b,st.fee,st.G),amtof=(n,b,fee,G)=>{const pot=Math.round(n*fee/G),o=over(b,n),c=o||under(b,n),p=c?c.p:[0,0,0],three=p[2]>0,s=p.map(x=>x/100);const v=s.map(x=>Math.round(pot*x));if(c)v[three?2:1]=pot-v[0]-(three?v[1]:0);return{n,pot,three,v,p,t:o?`超過 ${o.n} 人`:c?`${c.n} 人以下`:''}};
 function bidTop(){const m=amount(),v=st.amt||m.v;
  $('bs').innerHTML=m.t?'':'<b class="bad">這個人數沒有設定標會比例</b>';
  $('evb').textContent=today().n;$('bm').innerHTML=`<span id="fee" style="font-size:20px"><span class="mt" style="font-size:24px;font-weight:800">${esc(today().n)}</span><span class="mt" style="margin-left:20px">標會每人</span> <b class="mt">${st.fee}</b> <span class="mt">元</span></span>`+['甲','乙','丙'].map((x,i)=>`<label><span class="mt">${x}標每局</span><span class="cal"><small>${i===2&&!m.three?'沒有丙標':m.v[i]}</small><input type="number" id="am${i}" data-a="${i}" value="${v[i]}" ${i===2&&!m.three?'disabled':''}></span><span class="mt">元</span></label>`).join('')+`<button id="ar" title="恢復成自動計算的金額"><span class="mt">重設</span></button><span id="at" class="mt"></span>`;amtChk()}
@@ -782,7 +783,8 @@ function putBt(h){const t=$('bt'),d=document.createElement('div');d.innerHTML=h;
  [...n.rows].forEach(r=>{const i=m.indexOf(r);if(i<0){at.after(r);at=r;return}at=a[i];const y=[...r.querySelectorAll(C)];[...at.querySelectorAll(C)].forEach((x,j)=>{if(x.dataset.g!==undefined)x.setAttribute('aria-pressed',y[j].getAttribute('aria-pressed'));else if(x.value!==y[j].value)x.value=y[j].value})})}
 // 有加減分的寫成 206+8=（後面接 214）；沒有加減分就空白
 const sgn=(x,a)=>a===x?'':`${x}${a>x?'+':''}${a-x}=`;
-function bidBody(){const A=RS(),B=bids(A,st.draw,st.G,st.dc,sv()),three=amount().three,nm=i=>i===undefined?'':`<span class="nmz ${A[i].w?'w':'m'}">${A[i].nm}</span>`,num=x=>x>0?`<b class="${x>=200?'hot':''}">${x}</b>`:'—';
+let SGJ=null;const sgj=()=>{const o=SGJ,n={k:ys().k,g:!!M?.got,d:{...st.draw}};SGJ=n;if(!o||o.k!==n.k||!o.g||document.body.classList.contains('vw'))return;const c=Object.keys(n.d).filter(g=>n.d[g]!==o.d[g]&&+g<st.G);if(c.length)sg=Math.max(...c.map(Number))};
+function bidBody(){sgj();const A=RS(),B=bids(A,st.draw,st.G,st.dc,sv()),three=amount().three,nm=i=>i===undefined?'':`<span class="nmz ${A[i].w?'w':'m'}">${A[i].nm}</span>`,num=x=>x>0?`<b class="${x>=200?'hot':''}">${x}</b>`:'—';
  const R=(t,c,f)=>`<tr class="${c}"><td>${t}</td>${Gs().map(k=>`<td>${f(B[k],k)}</td>`).join('')}</tr>`;
 // 得標球友：每人一格，格數跟著得標人數最多的那一局
  const W=(c,key)=>{const n=Math.max(1,...B.map(g=>g[key].length));return[...Array(n)].map((_,j)=>`<tr class="${c}">${j?'':`<td rowspan="${n}">得標球友</td>`}${Gs().map(k=>`<td>${nm(B[k][key][j])||(j?'':'—')}</td>`).join('')}</tr>`).join('')};
@@ -1023,10 +1025,16 @@ let bt0=Date.now();
 function go(){if(ready||!ME)return;if(!SD||!online&&Date.now()-bt0<2500&&!MB.length)return;const N=need();if(N.length){ldm(online?`讀取${N.join('、')}中…`:'連不上網路。第一次使用需要網路，請檢查網路後重新整理。');return}
  slv(SD.view());ycal();ready=true;ldm('');const x=YS.find(x=>x.now)||YS.filter(x=>!x.off&&!x.past)[0]||YS.at(-1);st.sc=0;setLN();use();ygo(x.id);tsb();draw()}
 const reys=()=>{const k=ys().k;ycal();if(!YS.some(x=>x.k===k))YS.push(yent(k,{past:k<today8()})),YS.sort((a,b)=>a.id-b.id)};
+// ===== 目前連線裝置：每台開著的裝置在雲端留一個記號（關掉或斷線時雲端自動刪掉），數記號就知道幾台。只顯示，失敗也不影響其他功能 =====
+const CNR='scores/cn',CNM=100;
+const cnon=(F,k)=>{let cur=null;F.ref('.info/connected').on('value',s=>{if(!s.val())return;const old=cur,r=cur=F.ref(`${CNR}/${k}/${Date.now().toString(36)}${Math.random().toString(36).slice(2,8)}`);old?.remove().catch(()=>{});r.onDisconnect().remove().then(()=>cur===r&&r.set(firebase.database.ServerValue.TIMESTAMP)).catch(()=>{})})};
+const cnn=v=>{const a=['a','s','v'].map(k=>Object.values(v?.[k]||{}).filter(t=>Date.now()-t<2592e5).length);return[...a,a[0]+a[1]+a[2]]};
+let cnv=null;const cnui=()=>{const[a,s,v,n]=cnn(cnv),ok=online&&n>0,w=ok&&n>80;$('dv_b').textContent=ok?`目前連線裝置 ${n} 台`:'目前連線裝置';$('dv_s').textContent=ok?`報名 APP ${a}、計分 ${s}、球隊專區 ${v}。同時最多 ${CNM} 台。`:online?'讀取中…':'沒有網路，無法計算。';$('dv_w').classList.toggle('w',w);$('dv_n').hidden=!w;$('dv_n').textContent=w?`⚠️ 連線 ${n} 台，上限 ${CNM}`:''};
+const cngo=()=>{try{const F=firebase.database();cnon(F,'s');F.ref(CNR).on('value',s=>{cnv=s.val();cnui()},()=>{})}catch(e){console.warn(e)}};
 function conn(){fb=null;try{firebase.initializeApp(FBC);fb=firebase.database();if(window.SCORE_EMU)fb.useEmulator('127.0.0.1',window.SCORE_EMU,{mockUserToken:{sub:'t'}})}catch(e){console.warn(e);return}
  if(TEST){const F=fb,no=()=>Promise.reject(Error('測試不寫正式資料')),ok=p=>p.startsWith(ROOT+'/');fb={ref:p=>{const r=p===undefined?F.ref():F.ref(p);if(p===undefined){const u=r.update.bind(r);r.update=U=>Object.keys(U).every(ok)?u(U):no();r.set=r.remove=r.push=r.transaction=no}else if(!ok(p))r.set=r.update=r.remove=r.push=r.transaction=no;return r}}}
- let au=!!window.SCORE_EMU;const up=()=>{const o=au&&cn;if(o===online)return;online=o;if(o){SD.attach();LG.attach();if(M)M.attach();lattach();reads()}else{M?.detach();SD.detach();LG.detach();ldetach(1)}ystat();if(ready&&$('y_d').open)ylist();go()};let cn=false;
- fb.ref('.info/connected').on('value',s=>{cn=!!s.val();up()});if(!au){const si=()=>firebase.auth().signInAnonymously().then(()=>{au=true;up()}).catch(()=>setTimeout(si,8000));si()}}
+ let au=!!window.SCORE_EMU;const up=()=>{const o=au&&cn;if(o===online)return;online=o;if(o){SD.attach();LG.attach();if(M)M.attach();lattach();reads()}else{M?.detach();SD.detach();LG.detach();ldetach(1)}ystat();if(ready&&$('y_d').open)ylist();go();cnui()};let cn=false;
+ fb.ref('.info/connected').on('value',s=>{cn=!!s.val();up()});if(!au){const si=()=>firebase.auth().signInAnonymously().then(()=>{au=true;up();cngo()}).catch(()=>setTimeout(si,8000));si()}else cngo()}
 // 連動測試：第一次先複製一份真正的名單和設定（只讀），之後兩個測試版都用這一份
 const simseed=async(f)=>{if(!f&&(await fb.ref(BASE+'data').get()).val())return;const[d,c]=await Promise.all(['data','config'].map(p=>fb.ref(p).get()));const U={[BASE+'lateChanges']:null,[BASE+'adminChanges']:null,[BASE+'waitlist']:null,[BASE+'attendance']:null};for(const k of['mon','thu'])U[`${BASE}data/${k}`]=d.val()?.[k]??null;U[BASE+'config']=c.val();await fb.ref().update(U)};
 // 取消試的輪道：所有人往前移一組球道，今天的記分表解除固定，恢復連動
@@ -1063,6 +1071,39 @@ $('ts').onclick=async e=>{const t=e.target.dataset.t;if(!t)return;if(t==='pb')re
  else if(t==='cl'){if(!online){warnMsg('要有網路才能清除。');return}if(!e.target.dataset.ok){e.target.dataset.ok=1;e.target.textContent='確定清除？再按一次';return}const x=ys(),k=x.k;M.detach();ldetach(1);ldel('m:'+k);ldel('l:'+k);ldel('d:'+k);ldel('c:'+k);CB=null;delete CUTS[k];M=null;NL=null;try{await fb.ref().update({[`${ROOT}/m/${k}`]:null,[`${ROOT}/idx/${k}`]:null,[`${ROOT}/list/${k}`]:null,[`${ROOT}/src/${k}`]:null,[`${ROOT}/auto/${k}`]:null,[`${ROOT}/keep`]:1,[`${ROOT}/cut/${k}`]:null,[`${ROOT}/rreq/${k}`]:null,[`${ROOT}/hold`]:null,...(SIM?{[BASE+'attendance']:null}:{})});if(SIM)await simseed(true)}catch{}delete IDX[k];tday=null;tsim=null;ycal();st.sc=0;ygo((YS.find(y=>y.k===k&&!y.past)||YS.find(y=>y.now)).id)}
  else{const back=!!tday;tday=null;tsim=+t||null;if(back){const k=ys().k;ycal();const y=YS.find(y=>y.now);if(y&&y.k===k){M.detach();M=null;st.sc=0;ygo(y.id)}else{st.sc=y.id;M=null;st.sc=0;ygo(y.id)}}else if(!tsim&&st.rot)unrot();else if(!zchk())draw()}tsb()};
 // 每 15 秒看一次：時間到了就輪道；過了半夜換日，沒有未上傳的資料就重新打開
+// ===== Excel 同步：讀 Excel 送來的內容（計分頁和比賽成績頁共用） =====
+// l＝名單「姓名|球道|位子|女|報到|標會|加分」，c＝每人六局分數（順序和 l 一樣），r＝乙標籤號，a＝甲乙丙標每局金額（手動輸入的三格），k＝乙、丙組抽中的名次和姓名，p:2＝打一個傳一個的新版
+const xlp=I=>{const E=new Map(),S=[],D={},C=new Map(),p2=+I.p>=2,cs=String(I.c||'').split('~');String(I.l||'').split('~').forEach((r,i)=>{const[n0,x,q,w,ci,mk,b]=r.split('|'),n=clean(n0);if(!(real(n)&&+x>=0&&+x<12&&+q>=0&&+q<8))return;E.set(nk(n),{n,x:+x,q:+q,w:w==='1',ci:+ci===1?1:0,mk:+mk||0,b:+b||0});
+  if(p2){const g=(cs[i]||'').split(',');C.set(nk(n),[0,1,2,3,4,5].map(k=>/^\d+$/.test(g[k]||'')&&+g[k]<=300?+g[k]:''))}});
+ if(p2)C.forEach((g,n)=>g.forEach((v,k)=>v!==''&&S.push([k,n,v])));else for(const r of String(I.s||'').split('~')){const[g,n,v]=r.split('|');if(n&&/^\d+$/.test(v)&&+v<=300)S.push([+g,nk(n),+v])}
+ for(const r of String(I.r||'').split('~')){const[g,v]=r.split('|');if(/^\d+$/.test(v||'')&&+v>=66&&+v<=85&&+g>=0&&+g<5)D[+g]=+v}
+ const kk=String(I.k??'').split('|'),am=I.a===undefined?null:[0,1,2].map(i=>{const t=String(I.a).split('|')[i]||'';return/^\d+$/.test(t)?+t:''});
+ return{E,S,D,C,p2,am,k:I.k===undefined?null:+kk[0]?`${+kk[0]}|${+kk[1]||''}`:'',kn:[clean(kk[2]),clean(kk[3])]}};
+// 每局金額：三格加起來等於應發總額才用 Excel 的；回傳 [要用的金額（null＝網頁自己算的）, 差多少]
+const xlam=(am,m)=>{if(!am||am.every(x=>x===''))return[null,0];const V=am.map(x=>+x||0);if(!m.three)V[2]=0;const d=V[0]+V[1]+V[2]-m.pot;return[d||J(V)===J(m.v)?null:V,d]};
+// 標會顏色 1、2、3 對到網頁的標會項目
+const xlit=(I,k)=>k?(k===1?I[0]:k===2?I.find((i,j)=>j&&!i.n.includes('其他'))||I[1]:I.find(i=>i.n.includes('其他'))||I[2])?.id||0:0;
+// 這份內容是不是比賽開始以後送的（避免收到上一場留下的分數）
+const xltm=(I,d,tm)=>{const v=String(I.v||''),k=d.replaceAll('-',''),[h,m]=String(tm||'09:30').split(':');return/^\d{12}/.test(v)&&(v.slice(0,8)>k||v.slice(0,8)===k&&+v.slice(8,10)*60+ +v.slice(10,12)>=+h*60+ +m)};
+// 把 Excel 的內容疊在雲端這一場（攤平的格式）上面，回傳新的一份，不改原來的。比賽成績頁顯示用；計分頁用來補存忘了關的場次
+function xlmrg(v,I,d,any){const{E,S,D,C,p2,am,k,kn}=xlp(I),N=E.size;if(!p2||!N)return v;const o={...v},cf=JP(v['f/cfg']),e=cf?.ev||today(),it=cf?.items||st.items,G=e.G,xa=JP(v['f/xl'])||{},A=xa.l,at=new Map();
+ for(const q in v)if(q.startsWith('se/'))JP(v[q],[]).forEach((n,j)=>n&&at.set(nk(n),[n,+q.slice(3),j]));
+ const miss=[...at.keys()].filter(n=>!E.has(n)),nd=miss.length+[...E.keys()].filter(n=>!at.has(n)).length;if(at.size&&nd>Math.max(12,Math.max(N,at.size)*.4))return v;
+ const W={},put=(n,x,q)=>{const r=W[x]??=Array(8).fill('');if(r[q])return 0;r[q]=n;return 1};E.forEach(p=>put(p.n,p.x,p.q));
+ for(const n of miss){if(A?.[n])continue;const[m,x,q]=at.get(n);if(put(m,x,q))continue;for(const y of[x,...Array(12).keys()])if([...Array(8).keys()].some(j=>put(m,y,j)))break}
+ for(const q in v)if(q.startsWith('se/'))delete o[q];for(const x in W)o['se/'+x]=J(W[x]);
+ const mo=[...E].filter(([n,p])=>A?.[n]?.[3]&&!p.mk).length;
+ E.forEach((p,n)=>{if(!o['who/'+n])o['who/'+n]=J([p.n,'',p.w?1:0,p.b]);const a=A?.[n];if(a?p.mk!==a[3]:p.mk){if(p.mk)o['mk/'+n]=xlit(it,p.mk);else if(mo<=8)delete o['mk/'+n]}});
+ const P0=Object.values(W).flat().filter(Boolean).map(n=>nk(n));
+ if(any||xltm(I,d,e.tm)){const has=[0,1,2,3,4,5].map(g=>S.some(x=>x[0]===g)),cl=[];let t0=0;
+  E.forEach((p,n)=>{for(let g=0;g<G;g++){const q=`s/${n}/${g}`,x=C.get(n)[g];if(v[q]!==undefined)t0++;if(x!=='')o[q]=x;else if(v[q]!==undefined&&has[g])cl.push(q)}});
+  if(!(cl.length>24&&cl.length*2>t0))cl.forEach(q=>delete o[q]);for(const g in D)if(+g<G)o['f/draw/'+g]=D[g];
+  if(am){const w=xlam(am,amtof(P0.filter(n=>o['mk/'+n]).length,e.b,e.bid,G))[0];if(w)o['f/amt']=J(w);else delete o['f/amt']}
+  // 乙、丙組抽籤：這一場重新抽的、而且全部打完才算
+  if(k!==null&&xa.k!==undefined&&k!==xa.k&&P0.length&&P0.every(n=>[...Array(G).keys()].every(g=>o[`s/${n}/${g}`]!==undefined))){const[b,c]=k.split('|').map(Number);
+   if(!b){if(xa.kx)delete o['f/lot']}else{const g0=st.G;st.G=G;try{const R=P0.map((n,i)=>{const w=JP(o['who/'+n],[]);return{id:i,nm:w[0]||n,code:w[1],w:!!w[2],bonus:+w[3]||0,mk:0,g:Array(8).fill('').map((_,g)=>o[`s/${n}/${g}`]??'')}}),Z=prizes(R,e,null,G);
+    if(b>Z.a&&b<=Z.h&&(!c||c>Z.h&&c<=Z.n)&&(!kn[0]||nk(Z.R[b-1].nm)===nk(kn[0]))&&(!c||!kn[1]||nk(Z.R[c-1].nm)===nk(kn[1]))){const nw=(e.t[tier(e,R.length)]?.p||[]).filter(x=>+x>0).length;o['f/lot']=J({b,c:c||0,s:J([nw,G,Z.R.map(p=>[p.nm,tot(p)])])})}}finally{st.G=g0}}}}
+ return o}
 let dday=twn().toISOString().slice(0,10);setInterval(()=>{if(!ready)return;const d=twn().toISOString().slice(0,10);if(d!==dday&&!ywaitn()&&!document.querySelector('dialog:modal')){location.reload();return}if(!zchk()&&ys().now)ystat();recut();if(live()&&NL?.got&&!rx&&M?.got&&!M.left())sync();kick();follow();if(NL?.snap)frz()},15e3);
 (async()=>{setLN();st.pt=PT0();MB=lget('mb')||[];if(MB.length)mapply(MB);OC=lget('cf')||{};IDX=lget('ix')||{};norm();use();
  SD=new Doc(`${ROOT}/set`,'set',(a,b)=>{if(!ready){go();return}if(J(flso(a))===J(flso(b))&&!rneed())return;rx=true;slv(b);if(!ys().past){lv(M.view());draw()}rx=false});LG=new Doc(`${ROOT}/setlog`,'slog',()=>{if($('dl').open&&tb===2)slog()});
@@ -1187,22 +1228,22 @@ if(TEST){document.body.classList.add('pr');document.title='（測試）'+documen
 let prc=0;const prclr=async b=>{if(!online){warnMsg('要有網路才能清除。');return}if(!prc){b.textContent='確定清除？再按一次';prc=setTimeout(()=>{prc=0;b.textContent='清除重來'},5000);return}clearTimeout(prc);prc=0;b.disabled=true;
  try{const s=await prcfg();M?.detach();ldetach(1);SD.detach();LG.detach();await fb.ref().update({...Object.fromEntries(['m','idx','list','src','auto','cut','rreq','hold','setlog','xl'].map(k=>[`${ROOT}/${k}`,null])),[ROOT+'/set']:s,[ROOT+'/keep']:1});M=NL=null;prset({z:1});location.reload()}catch(e){console.warn(e);b.disabled=false;b.textContent='清除重來';warnMsg('沒有清除成功，請重新整理後再試一次。')}};
 // ===== Excel 輸入：Excel 把自己的內容放在 xl/in，開著這一場的網頁（同時只有一台）比對後，只改有變動的地方 =====
+// xl/ap＝上次收到的 Excel 分數和籤號，用來知道 Excel 刪掉了哪些；xl/c/ok＝大量清空時按的答案
 // xl/c/on＝開關 {d 場次, u 最後有效日}；xl/c/ld＝現在由哪一台套用；xl/c/ack＝處理結果；st.xa＝上次套用的 Excel 名單（存在這一場的 f/xl）
-const XL={on:null,ld:null,in:null,ack:null,lt:0,rt:0,ex:new Map(),tr:0,busy:false},XK=new Set(),XI=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const XL={on:null,ld:null,in:null,ack:null,lt:0,rt:0,ex:new Map(),tr:0,busy:false,ap:null,ok:null,q:'',got:{},fin:false},XK=new Set(),XI=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const xlv=()=>{const o=XL.on;return o?.d&&o.u>=today8()?o:null},xon=()=>!!M&&xlv()?.d===ys().k;
 const xlr=k=>fb.ref(`${ROOT}/xl/${k}`);
 const xlb=x=>{if(x.off||x.past&&(x.id!==st.sc||!yun))return'';const o=xlv()?.d===x.k;return`<button class="xlb${o?' on':''}" data-xl="${x.k}" aria-pressed="${o}">Excel 同步<b>${o?'✅ 開':'⬜ 關'}</b></button>`};
 const xlset=async k=>{if(!online){prmsg('要有網路才能開關 Excel 同步。');return}const x=YS.find(y=>y.k===k),o=xlv()?.d===k;if(!x)return;prmsg('');
- try{if(!o&&TEST){const r=(await fb.ref('scores/xl/c/on').get()).val();if(r?.d&&r.u>=today8()){prmsg('正式比賽的「Excel 同步」正開著，Excel 只會傳到正式比賽。要練習請先到正式比賽關掉。');return}}
+ try{if(o)await xlend(k);if(!o&&TEST){const r=(await fb.ref('scores/xl/c/on').get()).val();if(r?.d&&r.u>=today8()){prmsg('正式比賽的「Excel 同步」正開著，Excel 只會傳到正式比賽。要練習請先到正式比賽關掉。');return}}
   await fb.ref().update({[`${ROOT}/xl/c/on`]:o?null:{d:k,u:x.past?today8():k,t:Date.now(),by:mynm()},[`${ROOT}/xl/c/ack`]:null,[`${ROOT}/keep`]:1})}catch(e){console.warn(e);prmsg('⚠️ 沒有成功，請再按一次。')}};
-const xlui=()=>{const e=$('xl_n'),o=xon(),m=o&&XL.ack?.m||'';e.hidden=!o;if(o){const t='Excel 同步中'+(m?`　⚠️ ${m}`:'');if(e.textContent!==t)e.textContent=e.title=t}e.classList.toggle('w',!!m)};
+// 新版 Excel 會傳每局金額：同步中只能在 Excel 改
+let xla0=false;const xla=()=>xon()&&XL.in?.d===ys().k&&XL.in.a!==undefined;
+const xlui=()=>{if(xla0!==xla()){xla0=!xla0;yrset()}const e=$('xl_n'),o=xon(),m=o&&XL.ack?.m||'';e.hidden=!o;if(o){const t='Excel 同步中'+(m?`　⚠️ ${m}`:'');if(e.textContent!==t)e.textContent=e.title=t}e.classList.toggle('w',!!m)};
 // 可以套用：這一台開著這一場、雲端內容都到了、沒有正在送的名單
 const xlq=()=>ready&&online&&!!ME&&xon()&&!yro()&&!!M?.got&&!!M.shown&&(!live()||!!NL?.got&&!NL.deny&&!NL.busy&&!NL.q.length&&!NL.snap);
-const xlld=()=>{if(!xlq()||XL.busy)return;const n=Date.now(),v={i:XI,n};if(XL.ld?.i===XI){if(n-XL.rt>8e3){XL.rt=n;xlr('c/ld').set(v).catch(()=>{})}return}
- if(XL.ld&&n-XL.lt<2e4)return;XL.busy=true;const o=J(XL.ld);xlr('c/ld').transaction(c=>J(c??null)===o?v:c===null?v:undefined).then(r=>{if(r.committed){XL.rt=n;try{xlr('c/ld').onDisconnect().remove()}catch{}}}).catch(()=>{}).finally(()=>{XL.busy=false;xlrun()})};
-const xlp=I=>{const E=new Map(),S=[],D={};for(const r of String(I.l||'').split('~')){const[n0,x,q,w,ci,mk]=r.split('|'),n=clean(n0);if(real(n)&&+x>=0&&+x<12&&+q>=0&&+q<8)E.set(nk(n),{n,x:+x,q:+q,w:w==='1',ci:+ci===1?1:0,mk:+mk||0})}
- for(const r of String(I.s||'').split('~')){const[g,n,v]=r.split('|');if(n&&/^\d+$/.test(v)&&+v<=300)S.push([+g,nk(n),+v])}
- for(const r of String(I.r||'').split('~')){const[g,v]=r.split('|');if(/^\d+$/.test(v||'')&&+v>=66&&+v<=85&&+g>=0&&+g<5)D[+g]=+v}return{E,S,D}};
+const xlld=()=>{if(!xlq()||XL.busy)return;const n=Date.now(),v={i:XI,n,p:2};if(XL.ld?.i===XI){if(n-XL.rt>8e3){XL.rt=n;xlr('c/ld').set(v).catch(()=>{})}return}
+ if(XL.ld&&+XL.ld.p>=2&&n-XL.lt<2e4)return;XL.busy=true;const o=J(XL.ld);xlr('c/ld').transaction(c=>J(c??null)===o?v:c===null?v:undefined).then(r=>{if(r.committed){XL.rt=n;try{xlr('c/ld').onDisconnect().remove()}catch{}}}).catch(()=>{}).finally(()=>{XL.busy=false;xlrun()})};
 // 保留席不佔用（那一組真的沒有別的空位才用）
 const xlres=()=>{const G=grid0();if(live()&&RD[DN(ys().k)]&&!NL?.cut)Object.values(RD[DN(ys().k)]).forEach(l=>{const x=LN24.indexOf(String(l?.lane||'').trim());if(x>=0)pl8(l.players).forEach((p,q)=>{G[x][q]=p&&String(p.name)[0]==='['?1:0})});return G};
 // 排位子：mv＝要放到 Excel 位子的人。位子上的人如果 Excel 也有就回到他的 Excel 位子；Excel 沒有的就和他對調，不會刪人
@@ -1213,9 +1254,15 @@ const xlseat=(W,E,mv,idOf,nOf)=>{const R=xlres(),old=new Map(),Q=[...mv],in_=new
  for(const n of late){const e=E.get(n);let q=free(e.x,e.q)??free(e.x,e.q,1);if(q===undefined){q=row(e.x).findIndex(o=>o&&!E.has(nOf(o)));if(q<0)continue;out.push([W[e.x][q],old.get(n)])}W[e.x][q]=idOf(n)}
  for(const[id,w]of out){if(w&&!row(w[0])[w[1]]){W[w[0]][w[1]]=id;continue}const L=[...new Set([...(w?[w[0]]:[]),...opened()])].filter(x=>x<12);let ok=0;for(const z of[0,1])for(const x of L){if(ok)break;const q=free(x,0,z);if(q!==undefined){W[x][q]=id;ok=1}}if(!ok)return false}
  return true};
-const xlack=(v,m)=>{const a=XL.ack;if(a&&a.v===v&&(a.m||'')===m)return;XL.ack={v,m};xlui();xlr('c/ack').set({v,m,t:Date.now()}).catch(()=>{XL.ack=null})};
+const xlack=(v,m,q=null)=>{const a=XL.ack;if(a&&a.v===v&&(a.m||'')===m&&(a.q||null)===q)return;XL.ack={v,m,q};xlui();xlr('c/ack').set({v,m,q,t:Date.now()}).catch(()=>{XL.ack=null})};
 const xlnm=L=>L.slice(0,3).join('、')+(L.length>3?'…':'');
-function xlrun(){const I=XL.in;if(rx||!xlq()||XL.ld?.i!==XI||!I||I.d!==ys().k)return;const{E,S,D}=xlp(I),A=st.xa?.l||null,msg=[],x=ys(),K=p=>nk(p.nm);
+// 上次收到的分數：{s:姓名→六局, r:籤號}
+const xlap=()=>{const a=XL.ap,o={s:new Map(),r:{}};if(a?.d===ys().k){for(const r of String(a.s||'').split('~')){const[n,g]=r.split('|');if(n)o.s.set(n,g.split(',').map(x=>x===''?'':+x))}o.r=JP(a.r)||{}}return o};
+// Excel 一次清掉很多分數：先問。哪一台按都可以
+const xlask=()=>{const q=XL.ack?.q;if(!q||!xon())return false;if(document.querySelector('dialog:modal'))return true;const go=a=>xlr('c/ok').set({q,a}).catch(()=>{}),n=(XL.ack.m.match(/清掉 (\d+) 個/)||[])[1]||'';
+ rfn=()=>go('y');rno=null;$('r_h').textContent=`Excel 清掉 ${n} 個分數，要照著清嗎？`;$('r_p').textContent='「照著清」：網頁的分數一起清掉。「先保留」：網頁維持原來的分數，之後在 Excel 打的分數照常更新。';$('r_y').textContent='照著清';$('r_n').textContent='先保留';$('r_d').showModal();$('r_n').focus();$('r_n').onclick=()=>{$('r_n').onclick=()=>$('r_d').close();$('r_d').close();go('n')};$('r_d').addEventListener('close',()=>{$('r_n').onclick=()=>$('r_d').close()},{once:true});return true};
+const xlord=()=>J([nwin(),st.G,[...RS()].sort(cmp).map(p=>p.nm)]);
+function xlrun(){const I=XL.in;if(rx||!xlq()||XL.ld?.i!==XI||!I||I.d!==ys().k||+I.p>=2&&!XL.got.ap)return;const{E,S,D,C,p2,am,k,kn}=xlp(I),A=st.xa?.l||null,msg=[],x=ys(),K=p=>nk(p.nm);
  const web=new Map(),scan=()=>{web.clear();RS().forEach(p=>web.set(K(p),[p.id,...zfind(p.id)]))};scan();
  // 上次改的名單如果被別人搶先，再改一次（最多 3 次）
  const redo=new Set();if(XL.ex.size){for(const[n,w]of XL.ex){const c=web.get(n);if(w?!c||c[1]!==w[0]||c[2]!==w[1]:!!c)redo.add(n)}XL.ex.clear();if(redo.size&&++XL.tr>3){redo.clear();XL.tr=0}else if(!redo.size)XL.tr=0}
@@ -1231,7 +1278,9 @@ function xlrun(){const I=XL.in;if(rx||!xlq()||XL.ld?.i!==XI||!I||I.d!==ys().k)re
   zchg(`Excel：${t}`,()=>{for(const n of del)(st.kp??={})[idOf(n)]=1;for(const n of add){const p=P[idOf(n)-1],w=pos(n);zput(p.id,w[0],w[1],!!st.kp?.[p.id]&&!!p.ci)}st.se=W});yu=null;ynote();
   if(live()){for(const n of del)XL.ex.set(n,null);for(const n of[...mov,...add])XL.ex.set(n,pos(n))}ch=true;scan()}}
  // 報到、標會：只套用 Excel 有變動的；一次取消很多人（例如重新匯入名單）不照做
- const L={},it=k=>k?(k===1?st.items[0]:k===2?st.items.find((i,j)=>j&&!i.n.includes('其他'))||st.items[1]:st.items.find(i=>i.n.includes('其他'))||st.items[2])?.id||0:0,on=[...E].filter(([n])=>web.has(n)),ok=n=>!lk||!add.includes(n);
+ const L={},it=k=>xlit(st.items,k),on=[...E].filter(([n])=>web.has(n)),ok=n=>!lk||!add.includes(n);
+ // 已報到達九成、Excel 名字一次全部變白＝全部報到；之後才加入的人也算已報到。又開始塗黃（超過 8 人）就恢復平常的做法
+ const yw=[...E.values()].filter(e=>e.ci).length;let wh=st.xa?.w||0;if(yw>8)wh=0;else if(!wh&&!yw&&A&&on.length>3&&on.filter(([n])=>A[n]?.[2]).length*2>on.length&&on.filter(([n])=>P[web.get(n)[0]-1].ci).length>=on.length*.9)wh=1;if(wh)E.forEach(e=>e.ci=1);
  const co=on.filter(([n,e])=>A?.[n]?.[2]&&!e.ci&&P[web.get(n)[0]-1].ci).length,mo=on.filter(([n,e])=>A?.[n]?.[3]&&!e.mk&&P[web.get(n)[0]-1].mk).length;
  for(const[n,e]of E){const a=A?.[n],w=web.get(n);if(lk&&(add.includes(n)||mov.includes(n))){if(a)L[n]=a;if(!w||!a)continue}if(!w){L[n]=[e.x,e.q,0,0];continue}const p=P[w[0]-1];let ci=e.ci,mk=e.mk;
   if(a?ci!==a[2]:ci)if(!ci&&co>8)ci=1;else if(!!p.ci!==!!ci){st.ci[p.id]=p.ci=!!ci;ch=true}
@@ -1241,14 +1290,33 @@ function xlrun(){const I=XL.in;if(rx||!xlq()||XL.ld?.i!==XI||!I||I.d!==ys().k)re
  if(co>8||mo>8)msg.push(`Excel 一次取消 ${Math.max(co,mo)} 人的${co>8?'報到':'標會'}，沒有照改`);
  // 分數、乙標籤號：比賽開始後才收，避免收到上一場留下的分數。空白不會清掉網頁的
  const st1=TEST||x.past||!!x.now&&nowMin()>=tmin(),sc=S.map(([g,n,v])=>[g,web.get(n)&&P[web.get(n)[0]-1],v]).filter(([g,p,v])=>g<st.G&&p&&(p.g[g]===''||+p.g[g]!==v)),dr=Object.entries(D).filter(([g,v])=>+g<st.G&&+st.draw[g]!==v);
- if(!st1){if(S.length||dr.length)msg.push(`${ztm()} 比賽開始後才收分數`)}else{if(lk)held+=sc.length;else for(const[g,p,v]of sc){XK.add(`s/${K(p)}/${g}`);p.g[g]=st.ed[p.id+'-'+g]=v;ch=true}for(const[g,v]of dr){st.draw[g]=v;ch=true}}
- if(held)msg.push(`已經抽籤，Excel 的 ${held} 項修改要先清除抽籤才會套用`);
- if(J(L)!==J(A)){st.xa={l:L};ch=true}
+ if(!st1){if(S.length||dr.length)msg.push(`${ztm()} 比賽開始後才收分數`)}else{const o0=lk&&xlord();let n=0;
+  for(const[g,p,v]of sc){XK.add(`s/${K(p)}/${g}`);p.g[g]=st.ed[p.id+'-'+g]=v;n=1}for(const[g,v]of dr){st.draw[g]=v;ch=true}
+  // Excel 刪掉的分數、籤號：網頁還是同一個數字才清。一次清掉超過 24 個而且超過一半，先問
+  if(p2){const ap=xlap(),cl=[],N={s:new Map(C),r:D};let t0=0;ap.s.forEach((G6,m)=>G6.forEach((z,g)=>{if(z==='')return;t0++;const w=web.get(m),p=w&&P[w[0]-1];if(E.has(m)&&p&&g<st.G&&C.get(m)[g]===''&&p.g[g]!==''&&+p.g[g]===z)cl.push([m,g,p])}));
+   const big=cl.length>24&&cl.length*2>t0&&S.length*2<t0;if(!big)XL.q='';else XL.q||=XL.ack?.q||XI.slice(-4)+Date.now().toString(36);const an=big&&XL.ok?.q===XL.q?XL.ok.a:'';
+   if(!big||an==='y'){for(const[m,g,p]of cl){XK.add(`s/${m}/${g}`);p.g[g]='';delete st.ed[p.id+'-'+g];n=1}XL.q=''}else if(an==='n')XL.q='';else{for(const[m,g,p]of cl){const r=[...N.s.get(m)];r[g]=+p.g[g];N.s.set(m,r)}msg.push(`Excel 清掉 ${cl.length} 個分數，要照著清嗎？點這裡選`)}
+   for(const g in ap.r)if(D[g]===undefined&&+st.draw[g]===ap.r[g]){delete st.draw[g];ch=true}
+   const a={d:x.k,s:[...N.s].map(([m,g])=>m+'|'+g.join(',')).join('~'),r:J(D)};if(J(a)!==J(XL.ap)){XL.ap=a;xlr('ap').set(a).catch(()=>{XL.ap=null})}}
+  // 抽籤後改分數：名次順序沒變就保留抽籤，有變就照原本的規則清除、提醒重抽
+  if(n){ch=true;if(lk&&xlord()===o0)st.lot={...st.lot,s:lsig()}}}
+ if(held)msg.push(`已經抽籤，Excel 的 ${held} 項名單修改要先清除抽籤才會套用`);
+ // 每局金額
+ if(am){const[w,d]=xlam(am,amount());if(d&&RS().some(p=>p.g.some(v=>v!=='')))msg.push(`Excel 每局金額合計不符，差 ${Math.abs(d)} 元，網頁先用自動算的`);if(J(st.amt)!==J(w)){st.amt=w;ch=true}}
+ // 乙、丙組抽籤：第一次看到的先當成上一場留下的，變動過才套用
+ let xk=st.xa?.k,kx=st.xa?.kx||0;if(k!==null&&st1){if(xk===undefined){xk=k;if(k&&!left()&&!st.lot)msg.push('Excel 已經有抽籤結果，不確定是不是這一場的，請到排名頁輸入')}else if(k!==xk){const[b,c]=k.split('|').map(Number);
+  if(!b){if(kx&&st.lot){st.lot=null;st.lr=false;ch=true}xk=k;kx=0}else if(left())msg.push('還有人沒打完，Excel 的抽籤結果還沒更新');else{const Z=prizes(RS(),today(),null,st.G),bad=(v,n)=>n&&K(Z.R[v-1])!==nk(n);
+   if(b<=Z.a||b>Z.h||c&&(c<=Z.h||c>Z.n))msg.push('Excel 抽籤的名次不在乙、丙組範圍，沒有更新');else if(bad(b,kn[0])||c&&bad(c,kn[1]))msg.push('Excel 和網頁的排名不同，抽籤結果沒有更新，請核對分數');else{lset(b,c||0);xk=k;kx=1;ch=true}}}}
+ const xa={l:L};if(wh)xa.w=1;if(xk!==undefined){xa.k=xk;if(kx)xa.kx=1}if(J(xa)!==J(st.xa)){st.xa=xa;ch=true}
  if(ch){draw();zchk()}
  const mi=[...web.keys()].filter(n=>!E.has(n)&&!(lk&&del.includes(n))),mr=[...E.keys()].filter(n=>!web.has(n)&&!(lk&&add.includes(n)));if(mi.length)msg.push(`Excel 少 ${mi.length} 人：${xlnm(mi.map(n=>P[web.get(n)[0]-1].nm))}`);if(mr.length)msg.push(`Excel 多 ${mr.length} 人：${xlnm(mr.map(nms))}`);
- if(I.e)msg.push(clean(I.e));xlack(I.v,msg.join('；'))}
-let xlat=false;const xltick=()=>{if(!ready||!fb)return;if(!xlat){xlat=true;for(const[k,p]of[['on','c/on'],['ld','c/ld'],['ack','c/ack'],['in','in']])xlr(p).on('value',s=>{const o=xon();XL[k]=s.val();if(k==='ld')XL.lt=Date.now();if(k==='on'){if(o!==xon())draw();if($('y_d').open)ylist()}xlui();if(k!=='ack'){xlld();setTimeout(xlrun,0)}},()=>{})}
- if(XL.on&&!xlv()&&online)xlr('c/on').remove().catch(()=>{});xlui();xlld();xlrun()};setInterval(xltick,3000);
+ if(I.e)msg.push(clean(I.e));const q0=XL.ack?.q;if(XL.q)msg.sort((a,b)=>b.includes('要照著清嗎')-a.includes('要照著清嗎'));xlack(I.v,msg.join('；'),XL.q||null);if(XL.q&&XL.q!==q0)xlask()}
+// 關掉同步，或忘了關、隔天才有人開計分頁：先把 Excel 最後的內容存好
+const xlend=async k=>{const I=XL.in;if(!I||I.d!==k||!(+I.p>=2))return;if(xon()&&ys().k===k&&M){if(XL.ack?.v!==I.v&&!yro()){XL.ld={i:XI,n:Date.now(),p:2};xlr('c/ld').set(XL.ld).catch(()=>{});xlrun()}return}
+ const v=flat((await fb.ref(`${ROOT}/m/${k}`).get()).val()),o=xlmrg(v,I,k),U={},p=`${ROOT}/m/${k}/`;if(o===v)return;for(const q in o)if(o[q]!==v[q])U[p+q]=o[q];for(const q in v)if(!(q in o))U[p+q]=null;if(!Object.keys(U).length)return;
+ if(!v['f/cfg'])U[p+'f/cfg']=cfgOf();if(!IDX[k])U[`${ROOT}/idx/${k}`]=J([(JP(v['f/cfg'])?.ev||today()).n,xlp(I).E.size]);U[`${p}log/${lkey()}`]=J([tstamp(),'Excel','補存 Excel 同步最後的內容']);await fb.ref().update(U)};
+let xlat=false;const xltick=()=>{if(!ready||!fb)return;if(!xlat){xlat=true;for(const[k,p]of[['on','c/on'],['ld','c/ld'],['ack','c/ack'],['ok','c/ok'],['ap','ap'],['in','in']])xlr(p).on('value',s=>{const o=xon();XL[k]=s.val();XL.got[k]=1;if(k==='ld')XL.lt=Date.now();if(k==='on'){if(o!==xon())draw();if($('y_d').open)ylist()}xlui();if(k!=='ack'&&k!=='ap'){xlld();setTimeout(xlrun,0)}},()=>{})}
+ if(XL.on&&!xlv()&&online&&XL.got.in&&!!ME&&!XL.fin){XL.fin=true;const d=XL.on.d;xlend(d).then(()=>XL.on?.d===d&&!xlv()&&xlr('c/on').remove()).catch(e=>console.warn(e)).finally(()=>setTimeout(()=>XL.fin=false,1e4))}xlui();xlld();xlrun()};setInterval(xltick,3000);
 
-$('xl_n').onclick=()=>warnMsg(XL.ack?.m||'分數、報到、標會、名單和乙標籤號由 Excel 輸入，會自動傳到這裡。');
+$('xl_n').onclick=()=>{if(!xlask())warnMsg(XL.ack?.m||'分數、報到、標會、名單、乙標籤號、每局金額和乙丙組抽籤由 Excel 輸入，會自動傳到這裡。')};
 }</script></body></html>

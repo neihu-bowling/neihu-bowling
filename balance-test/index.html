@@ -78,7 +78,7 @@
     }
     st.db = {
       data: { mon: lanes, thu: LANES.map(l => ({ lane: l, players: Array(8).fill(null) })) },
-      config: { openLanes: '1-24', monOpenLanes: '1-24', thuOpenLanes: '1-24', staffLanes: '9/10', monStaffLanes: '9/10', thuStaffLanes: '9/10', monDate: '週一', thuDate: '週四', monPauseDate: '', thuPauseDate: '', rotateMode: 'sequential', defaultDay: '週一', maintenanceMode: false, adminRev: '1' },
+      config: { laneBalanceOn: true, openLanes: '1-24', monOpenLanes: '1-24', thuOpenLanes: '1-24', staffLanes: '9/10', monStaffLanes: '9/10', thuStaffLanes: '9/10', monDate: '週一', thuDate: '週四', monPauseDate: '', thuPauseDate: '', rotateMode: 'sequential', defaultDay: '週一', maintenanceMode: false, adminRev: '1' },
       members: mem, lateChanges: {}, adminChanges: { mon: log }, waitlist: {}, signupTimes: { mon: saved, late: { mon: late }, lateSkip: {} }
     };
     return st;
@@ -148,6 +148,7 @@
   const wipe = () => { Object.keys(REAL).filter(k => k.startsWith(PX + 's_') && !/bowling_(player|admin)/.test(k)).forEach(k => REAL.removeItem(k)); };
 
   const ciNow = () => { const d = new RD(S.mon), z = n => String(n).padStart(2, '0'); return get(`scores/m/${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}/ci`) || {}; };
+  if (S.db.config.laneBalanceOn === undefined) { S.db.config.laneBalanceOn = true; save(); } // 舊的測試資料沒有開關
   // ---- 測試操作 ----
   const T = window.LBT = {
     S: () => S,
@@ -191,7 +192,7 @@
       const next = LANES.map((l, i) => ({ lane: l, players: list.find(x => x.lane === LANES[(i + 11) % 12]).players }));
       const st = S.db.config.monStaffLanes; S.db.config.monStaffLanes = LANES[(LANES.indexOf(st) + 1) % 12];
       const sg = S.db.signupTimes; sg.late = sg.late || {}; sg.lateSkip = sg.lateSkip || {};
-      sg.late.mon = lbLateRotate(sg.late.mon, S.db.adminChanges.mon, names, S.mon, sg.lateSkip.mon); sg.lateSkip.mon = {};
+      sg.late.mon = lbLateRotate(sg.late.mon, S.db.adminChanges.mon, names, S.mon, sg.lateSkip.mon, !lbEnabled()); sg.lateSkip.mon = {};
       S.db.signupTimes.mon = keep; S.db.data.mon = next; S.db.adminChanges.mon = {}; S.db.lateChanges.mon = {}; S.db.waitlist.mon = {}; S.db.scores = {};
       S.mon += 7 * DAY; setClock(S.mon - 8 * HR); save(); wipe(); location.reload();
     }
@@ -1512,6 +1513,16 @@
           </div>
           <div style="border-top:1px dashed #fca5a5; margin:8px 0 6px 0;"></div>
           <div id="maintenanceDesc" style="font-size:11.5px; color:#7f1d1d; line-height:1.5;">目前狀態：正常運作</div>
+        </div>
+
+        <!-- ⚖️ 平均人數開關 (週一、週四同時生效) -->
+        <div id="lbSwitchCard" style="background:#eff6ff; border:1.5px solid #93c5fd; border-radius:8px; padding:10px 12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span style="font-weight:900; font-size:13px; color:#1d4ed8; white-space:nowrap; flex-shrink:0;">⚖️ 平均人數：</span>
+            <button type="button" id="lbSwitchBtn" onclick="lbToggle()" class="quick-btn" style="background:#16a34a; color:#ffffff; font-weight:900; border:none; padding:5px 10px; border-radius:6px; font-size:12px; cursor:pointer; white-space:nowrap; box-shadow:0 1px 2px rgba(0,0,0,0.1);">開啟平均人數</button>
+          </div>
+          <div style="border-top:1px dashed #93c5fd; margin:8px 0 6px 0;"></div>
+          <div id="lbSwitchDesc" style="font-size:11.5px; color:#1e3a8a; line-height:1.5;">目前狀態：已關閉</div>
         </div>
 
         <!-- 連假停練開關專區 -->
@@ -8084,11 +8095,11 @@
       return res;
     }
     // 輪道時更新晚請假紀錄：這場有打的人清掉；這場晚請假的人記下來 (幹部取消過的 x = 1)；其他人保留到下次打完。停練那週不輪道，所以不會記
-    function lbLateRotate(old, log, names, matchStart, skip) {
+    function lbLateRotate(old, log, names, matchStart, skip, off) {
       const res = {}, on = {};
       names.forEach(n => { on[lbSafeKey(n)] = true; });
       Object.keys(old || {}).forEach(k => { if (!on[k]) res[k] = old[k]; });
-      const now = lbLateNow(log, names, matchStart);
+      const now = off ? {} : lbLateNow(log, names, matchStart); // 總開關關閉時隊友沒看到提醒，不記晚請假
       Object.keys(now).forEach(n => { const k = lbSafeKey(n); res[k] = Object.assign({}, now[n], (skip || {})[k] ? { x: 1 } : {}); });
       return res;
     }
@@ -8101,7 +8112,7 @@
     }
     // 17:00 後按請假時，確認視窗多一句提醒
     function lbLeaveWarning() {
-      if (isAdmin || isDayHolidayPaused(currentDay) || !isPreLockActive(currentDay)) return '';
+      if (!lbEnabled() || isAdmin || isDayHolidayPaused(currentDay) || !isPreLockActive(currentDay)) return '';
       return '\n\n⚠️ 預排已結束，目前算晚請假，下次報名時越晚請假者會優先移位。';
     }
     function lbPinWarning() {
@@ -8153,10 +8164,38 @@
       return lbPlan(list, wlOpenStr(dayKey), getStaffLaneForDay(wlDayName(dayKey), cfg), lbTimes(dayKey, list), picks, lbCtx(dayKey, list));
     }
 
+    // 總開關 (賽事設定，週一/週四同時生效)。沒有設定過 = 關閉，畫面與沒有這個功能時完全相同
+    function lbEnabled() {
+      const c = rawResponse ? rawResponse.config : null;
+      return !!(c && (c.laneBalanceOn === true || c.laneBalanceOn === 'true'));
+    }
+    function lbDrawSwitch() {
+      const on = lbEnabled(), btn = document.getElementById('lbSwitchBtn'), desc = document.getElementById('lbSwitchDesc');
+      if (btn) { btn.innerText = on ? '關閉平均人數' : '開啟平均人數'; btn.style.background = on ? '#dc2626' : '#16a34a'; }
+      if (desc) desc.innerText = on ? '目前狀態：✅ 已開啟（前一天 17:00 後系統自動平均，幹部也可以按按鈕；週一、週四同時生效）' : '目前狀態：已關閉（不會自動平均，紅點、規則說明和平均按鈕都不顯示）';
+    }
+    function lbToggle() {
+      if (!isAdmin) return;
+      const toOn = !lbEnabled();
+      customConfirm(toOn
+        ? '確定要開啟【平均人數】嗎？\n開啟後，比賽前一天 17:00 後系統會自動平均各道人數，隊友會看到紅點和規則說明（週一、週四同時生效）。'
+        : '確定要關閉【平均人數】嗎？\n關閉後不再自動平均，紅點和規則說明也不顯示（週一、週四同時生效）。已經移過位的人不會移回。', async (confirmed) => {
+        if (!confirmed) return;
+        if (!(await ensureAdminApiKey())) return;
+        if (!rtdb) return showToast('⚠️ 目前沒有連線，請稍後再試', 3000, false);
+        try { await rtdb.ref('config').update({ laneBalanceOn: toOn }); } catch (e) { return showToast('⚠️ 沒有儲存成功，請再試一次', 3500, false); }
+        rawResponse.config = Object.assign(rawResponse.config || {}, { laneBalanceOn: toOn });
+        adminApiFetch(`${API_BASE}?action=setLaneBalance&on=${toOn ? 1 : 0}&_t=${Date.now()}`).catch(e => console.warn('Set lane balance err:', e));
+        showToast(toOn ? '✅ 已開啟平均人數' : '✅ 已關閉平均人數', 3000, false);
+        renderAll();
+      });
+    }
+
     // 這個人今天報到了沒有
     function lbIsIn(day, name) { return lbCheckin.day === day && !!lbCheckin.ci[lbSafeKey(name)]; }
     // 現在能不能平均：前一天 17:00 後，到比賽當天 10:00 為止，不管幾人報到 (幹部按鈕)。系統自動平均 (auto) 有人報到就不執行
     function lbBlockReason(day, auto) {
+      if (!lbEnabled()) return '平均人數已關閉，請到賽事設定開啟';
       if (isMaintenanceMode()) return '系統維修中，暫停使用';
       if (isDayHolidayPaused(day)) return '這場停練，不用平均';
       if (!isPreLockActive(day)) return '前一天 17:00 預排結束後才能使用';
@@ -8199,7 +8238,7 @@
     }
     // 名字前面的紅點 (位置與 🔒 相同)
     function lbDrawDots(dayKey, list) {
-      const late = isDayHolidayPaused(currentDay) ? {} : lbLatestByLane(list, wlOpenStr(dayKey), getStaffLaneForDay(currentDay, (rawResponse && rawResponse.config) || {}), lbTimes(dayKey, list), lbCtx(dayKey, list));
+      const late = !lbEnabled() || isDayHolidayPaused(currentDay) ? {} : lbLatestByLane(list, wlOpenStr(dayKey), getStaffLaneForDay(currentDay, (rawResponse && rawResponse.config) || {}), lbTimes(dayKey, list), lbCtx(dayKey, list));
       let any = false;
       document.querySelectorAll('td .lb-dot').forEach(el => {
         const on = late[normalizeLane(el.dataset.lane)] === el.dataset.name;
@@ -8214,6 +8253,14 @@
         const card = document.getElementById('lbCard'), notice = document.getElementById('lbNotice');
         if (!card || !notice || !rawResponse || !rawResponse.data) return;
         const dayKey = wlDayKey(currentDay), list = wlDayList(dayKey);
+        lbDrawSwitch();
+        if (!lbEnabled()) { // 關閉：全部收起來
+          lbDrawDots(dayKey, list);
+          notice.style.display = card.style.display = 'none';
+          document.getElementById('lbRuleModal').style.display = 'none';
+          if (lbView && !lbView.busy) lbClose();
+          return;
+        }
         lbWatchCheckin(currentDay);
         lbDrawDots(dayKey, list);
         // 被移的隊友：畫面上方通知，直到輪道或按「知道了」
@@ -8442,6 +8489,7 @@
 
     // 17:00 後的候補：移過去會讓人數更不均時先不移，繼續排隊
     function lbWaitlistBlocked(list, seat, tLane, openStr, staffStr) {
+      if (!lbEnabled()) return false;
       const lanes = ALL_LANES.filter(lk => isLaneOpen(lk, openStr) && !isLaneStaff(lk, staffStr));
       const counts = {};
       lanes.forEach(lk => { counts[lk] = lbCount((list.find(l => l && normalizeLane(l.lane) === lk) || {}).players); });
